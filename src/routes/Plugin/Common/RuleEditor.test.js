@@ -43,7 +43,14 @@ function mount(extra = {}) {
   const dispatch = jest.fn(({ type, payload }) => {
     if (type === "pluginHandle/fetchByPluginId") handles = payload.callBack;
     if (type === "shenyuDict/fetchByType")
-      payload.callBack([{ dictValue: "0", dictName: "and" }]);
+      payload.callBack(
+        payload.type === "paramType"
+          ? [
+              { dictValue: "header", dictName: "Header" },
+              { dictValue: "uri", dictName: "URI" },
+            ]
+          : [{ dictValue: "0", dictName: "and" }],
+      );
   });
   render(
     <Rule
@@ -194,4 +201,67 @@ it("serializes a date edit while keeping its time component", async () => {
   expect(h.handleOk.mock.calls[0][0].ruleConditions[0].paramValue).toBe(
     "2026-11-16 12:34:56",
   );
+});
+
+it("keeps the remaining condition name editable after removing a preceding row", async () => {
+  const h = mount({
+    ruleConditions: [
+      {
+        paramType: "uri",
+        paramName: "/",
+        operator: "pathPattern",
+        paramValue: "/fixture",
+      },
+      {
+        paramType: "header",
+        paramName: "X-Remaining",
+        operator: "=",
+        paramValue: "expected",
+      },
+    ],
+  });
+  h.resolve();
+  fireEvent.click(
+    screen.getAllByRole("button", { name: "SHENYU.COMMON.DELETE.NAME" })[0],
+  );
+  const name = screen.getByPlaceholderText("X-Remaining");
+  expect(name.closest('[style*="display: none"]')).toBeNull();
+  expect(name.value).toBe("X-Remaining");
+  fireEvent.change(name, { target: { value: "X-Updated" } });
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await waitFor(() => expect(h.handleOk).toHaveBeenCalledTimes(1));
+  expect(h.handleOk.mock.calls[0][0].ruleConditions).toEqual([
+    {
+      paramType: "header",
+      paramName: "X-Updated",
+      operator: "=",
+      paramValue: "expected",
+    },
+  ]);
+});
+
+it("shows the name belonging to the selected condition type", async () => {
+  mount({
+    ruleConditions: [
+      {
+        paramType: "header",
+        paramName: "X-Original",
+        operator: "=",
+        paramValue: "value",
+      },
+    ],
+  });
+  fireEvent.change(screen.getByPlaceholderText("X-Original"), {
+    target: { value: "X-Edited" },
+  });
+
+  const type = screen.getByText("Header").closest("[role=combobox]");
+  fireEvent.click(type);
+  fireEvent.click(await screen.findByRole("option", { name: /URI$/ }));
+  expect(screen.queryByDisplayValue("X-Edited")).toBeNull();
+
+  fireEvent.click(type);
+  fireEvent.click(await screen.findByRole("option", { name: /Header$/ }));
+  const name = screen.getByDisplayValue("headerName");
+  expect(name.closest('[style*="display: none"]')).toBeNull();
 });

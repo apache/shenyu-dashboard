@@ -114,17 +114,15 @@ class AddModal extends Component {
         paramValue: "",
       },
     ];
-    ruleConditions.forEach((item, index) => {
-      const { paramType } = item;
-      let key = `paramTypeValueEn${index}`;
-      if (paramType === "uri" || paramType === "host" || paramType === "ip") {
-        this.state[key] = true;
-        ruleConditions[index].paramName = "/";
-      } else {
-        this.state[key] = false;
+    this.state.ruleConditions = ruleConditions.map((item) => {
+      if (
+        ["uri", "host", "ip"].includes(item.paramType) ||
+        (FIXED_PARAM_TYPES.includes(item.paramType) && !item.paramName)
+      ) {
+        return { ...item, paramName: "/" };
       }
+      return { ...item };
     });
-    this.state.ruleConditions = ruleConditions;
   };
 
   initDics = () => {
@@ -276,22 +274,13 @@ class AddModal extends Component {
       paramValue: "",
     });
 
-    this.setState({ ruleConditions }, () => {
-      let len = ruleConditions.length || 0;
-      let key = `paramTypeValueEn${len - 1}`;
-      this.setState({ [key]: true });
-    });
+    this.setState({ ruleConditions });
   };
 
   handleImportApply = (conditions) => {
     const { ruleConditions } = this.state;
     const next = mergeConditions(ruleConditions, conditions);
-    const nextState = { ruleConditions: next, importVisible: false };
-    next.forEach((item, index) => {
-      nextState[`paramTypeValueEn${index}`] =
-        FIXED_PARAM_TYPES.indexOf(item.paramType) !== -1;
-    });
-    this.setState(nextState);
+    this.setState({ ruleConditions: next, importVisible: false });
   };
 
   handleDelete = (index) => {
@@ -332,18 +321,8 @@ class AddModal extends Component {
     let { ruleConditions } = this.state;
     ruleConditions[index][name] = value;
     if (name === "paramType") {
-      let key = `paramTypeValueEn${index}`;
-      if (
-        value === "uri" ||
-        value === "host" ||
-        value === "ip" ||
-        value === "req_method" ||
-        value === "domain"
-      ) {
-        this.setState({ [key]: true });
+      if (FIXED_PARAM_TYPES.includes(value)) {
         ruleConditions[index].paramName = "/";
-      } else {
-        this.setState({ [key]: false });
       }
       if (value === "post") {
         ruleConditions[index].paramName = "filedName";
@@ -651,7 +630,7 @@ class AddModal extends Component {
                     <Col
                       span={4}
                       style={{
-                        display: this.state[`paramTypeValueEn${index}`]
+                        display: FIXED_PARAM_TYPES.includes(item.paramType)
                           ? "none"
                           : "block",
                       }}
@@ -666,6 +645,7 @@ class AddModal extends Component {
                           );
                         }}
                         placeholder={item.paramName}
+                        value={item.paramName ?? ""}
                       />
                     </Col>
                     <Col span={4}>

@@ -51,6 +51,7 @@ import DiscoveryLookupModal from "../Discovery/DiscoveryLookupModal";
 import { getUpstreamLabels } from "../../../utils/upstreamLabels";
 import EditableFormTable from "../Discovery/DiscoveryUpstreamTable.js";
 import { buildHandle } from "./selectorHandle";
+import { FIXED_PARAM_TYPES } from "../../../utils/conditionDraft";
 
 const { Item } = Form;
 const { TabPane } = Tabs;
@@ -189,12 +190,7 @@ class AddModal extends Component {
       paramName: "/",
       paramValue: "",
     });
-    this.setState({ selectorConditions }, () => {
-      let len = selectorConditions.length || 0;
-      let key = `paramTypeValueEn${len - 1}`;
-
-      this.setState({ [key]: true });
-    });
+    this.setState({ selectorConditions });
   };
 
   handleDelete = (index) => {
@@ -327,18 +323,8 @@ class AddModal extends Component {
     selectorConditions[index][name] = value;
 
     if (name === "paramType") {
-      let key = `paramTypeValueEn${index}`;
-      if (
-        value === "uri" ||
-        value === "host" ||
-        value === "ip" ||
-        value === "req_method" ||
-        value === "domain"
-      ) {
-        this.setState({ [key]: true });
+      if (FIXED_PARAM_TYPES.includes(value)) {
         selectorConditions[index].paramName = "/";
-      } else {
-        this.setState({ [key]: false });
       }
       if (value === "post") {
         selectorConditions[index].paramName = "filedName";
@@ -406,23 +392,12 @@ class AddModal extends Component {
         paramValue: "",
       },
     ];
-    selectorConditions.forEach((item, index) => {
-      const { paramType } = item;
-      let key = `paramTypeValueEn${index}`;
-      if (
-        paramType === "uri" ||
-        paramType === "host" ||
-        paramType === "ip" ||
-        paramType === "req_method" ||
-        paramType === "domain"
-      ) {
-        this.state[key] = true;
-        selectorConditions[index].paramName = "/";
-      } else {
-        this.state[key] = false;
-      }
-    });
-    this.state.selectorConditions = selectorConditions;
+    this.state.selectorConditions = selectorConditions.map((item) => ({
+      ...item,
+      paramName: FIXED_PARAM_TYPES.includes(item.paramType)
+        ? "/"
+        : item.paramName,
+    }));
   };
 
   initDics = () => {
@@ -1249,7 +1224,7 @@ class AddModal extends Component {
                       <Col
                         span={4}
                         style={{
-                          display: this.state[`paramTypeValueEn${index}`]
+                          display: FIXED_PARAM_TYPES.includes(item.paramType)
                             ? "none"
                             : "block",
                         }}
@@ -1264,6 +1239,7 @@ class AddModal extends Component {
                             );
                           }}
                           placeholder={item.paramName}
+                          value={item.paramName ?? ""}
                         />
                       </Col>
                       <Col span={4}>

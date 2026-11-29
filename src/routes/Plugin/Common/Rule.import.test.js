@@ -78,9 +78,6 @@ it("replaces the untouched condition and submits the reviewed request fields", (
 
   expect(component.state.importVisible).toBe(false);
   expect(component.state.ruleConditions).toEqual(conditions);
-  expect(component.state.paramTypeValueEn0).toBe(true);
-  expect(component.state.paramTypeValueEn1).toBe(true);
-  expect(component.state.paramTypeValueEn2).toBe(false);
   component.handleSubmit({ preventDefault: jest.fn() });
 
   expect(handleOk).toHaveBeenCalledWith({
@@ -120,8 +117,6 @@ it("appends reviewed conditions without discarding an existing condition", () =>
   const additions = sampleConditions();
   component.handleImportApply(additions);
   expect(component.state.ruleConditions).toEqual([existing, ...additions]);
-  expect(component.state.paramTypeValueEn0).toBe(false);
-  expect(component.state.paramTypeValueEn1).toBe(true);
 });
 
 it("keeps invalid-condition feedback on the shared dashboard feedback API", () => {
