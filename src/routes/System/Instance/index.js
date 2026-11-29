@@ -243,9 +243,7 @@ export default class Instance extends Component {
         type: "value",
         show: true,
         min: 0,
-        max: 4,
         minInterval: 1,
-        interval: 1,
         name: getIntlContent("SHENYU.SYSTEM.INSTANCE.CHART.COUNT"),
         nameTextStyle: {
           color: "#333",
