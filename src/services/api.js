@@ -21,6 +21,14 @@ import download from "../utils/download";
 
 const baseUrl = document.getElementById("httpPath")?.innerHTML || ".";
 
+// Older Admin versions do not expose the matching-condition catalog.
+export function fetchMatchingConditions() {
+  return request(`${baseUrl}/matching-conditions?version=1`, {
+    method: "GET",
+    optional: true,
+  });
+}
+
 /* add user */
 export async function addUser(params) {
   return request(`${baseUrl}/dashboardUser`, {

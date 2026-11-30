@@ -234,3 +234,12 @@ it.each(["http", "application"])(
     expect(window.sessionStorage.getItem("token")).toBe("new-session");
   },
 );
+
+it("keeps an unavailable optional endpoint quiet on older Admin servers", async () => {
+  fetch.mockResolvedValue(response(404));
+  await expect(
+    request("/matching-conditions", { method: "GET", optional: true }),
+  ).rejects.toMatchObject({ name: 404 });
+  expect(notification.error).not.toHaveBeenCalled();
+  expect(fetch).toHaveBeenCalledWith("/matching-conditions", { method: "GET" });
+});
