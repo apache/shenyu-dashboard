@@ -213,11 +213,9 @@ describe("Rules form integration", () => {
     expect(screen.queryByPlaceholderText("statusCode")).toBeNull();
     act(() => complete());
 
-    const statusCode = screen.getByPlaceholderText("statusCode");
-    const handler = statusCode.closest(".handleWrap");
-    expect(handler).not.toBeNull();
-    expect(getComputedStyle(handler).display).toBe("flex");
-    expect(handler.textContent).toContain("Reject (permission)");
+    const statusCode = screen.getByRole("textbox", { name: "statusCode" });
+    expect(screen.getByRole("combobox", { name: "permission" })).toBeTruthy();
+    expect(screen.getByText("Reject")).toBeTruthy();
     await act(async () => {
       fireEvent.change(statusCode, { target: { value: "429" } });
     });

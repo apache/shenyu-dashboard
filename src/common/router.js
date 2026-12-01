@@ -17,9 +17,9 @@
 
 import React, { createElement } from "react";
 import Button from "@douyinfe/semi-ui/lib/es/button";
-import Spin from "@douyinfe/semi-ui/lib/es/spin";
 import pathToRegexp from "path-to-regexp";
 import Loadable from "react-loadable";
+import PageLoading from "../components/ui/PageLoading";
 import { getMenuData } from "./menu";
 import { getIntlContent } from "../utils/IntlUtils";
 
@@ -89,14 +89,7 @@ function RouteLoading({ error, retry }) {
       </div>
     );
   }
-  return (
-    <div
-      role="status"
-      aria-label={getIntlContent("SHENYU.COMMON.PAGE.LOADING")}
-    >
-      <Spin size="large" className="global-spin" />
-    </div>
-  );
+  return <PageLoading />;
 }
 
 // Register models before asynchronously loading a route.
