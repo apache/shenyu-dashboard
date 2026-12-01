@@ -188,7 +188,7 @@ export default class SiderMenu extends PureComponent {
   getSubMenuOrItem = (item, level = 0) => {
     const icon =
       level === 0
-        ? getIcon(item.path === "/home" ? "dashboard" : item.icon)
+        ? getIcon(item.path === "/home" ? "home" : item.icon)
         : undefined;
     if (item.children && item.children.some((child) => child.name)) {
       const childrenItems = this.getNavMenuItems(item.children, level + 1);
