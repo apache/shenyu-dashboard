@@ -43,10 +43,12 @@ import { getLocale } from "../../../utils/localePreference";
 export default class ShenYuDict extends Component {
   constructor(props) {
     super(props);
+    this.filterRevision = 0;
     this.state = {
       currentPage: 1,
       pageSize: 12,
       selectedRowKeys: [],
+      deleteConfirmation: null,
       type: "",
       dictName: "",
       dictCode: "",
@@ -71,7 +73,7 @@ export default class ShenYuDict extends Component {
   }
 
   onSelectChange = (selectedRowKeys) => {
-    this.setState({ selectedRowKeys });
+    this.setState({ selectedRowKeys, deleteConfirmation: null });
   };
 
   currentQueryPayload = (override = {}) => {
@@ -166,30 +168,66 @@ export default class ShenYuDict extends Component {
     });
   };
 
+  changeFilter = (field, value) => {
+    this.filterRevision += 1;
+    this.setState(
+      {
+        [field]: value,
+        currentPage: 1,
+        selectedRowKeys: [],
+        deleteConfirmation: null,
+      },
+      this.query,
+    );
+  };
+
   searchTypeOnchange = (e) => {
-    this.setState({ type: e.target.value, currentPage: 1 }, this.query);
+    this.changeFilter("type", e.target.value);
   };
 
   searchDictCodeOnchange = (e) => {
-    this.setState({ dictCode: e.target.value, currentPage: 1 }, this.query);
+    this.changeFilter("dictCode", e.target.value);
   };
 
   searchDictNameOnchange = (e) => {
-    this.setState({ dictName: e.target.value, currentPage: 1 }, this.query);
+    this.changeFilter("dictName", e.target.value);
   };
 
   searchClick = () => {
     this.setState({ currentPage: 1 }, this.query);
   };
 
+  openDeleteConfirmation = () => {
+    this.setState(({ deleteConfirmation, selectedRowKeys }) => ({
+      deleteConfirmation: deleteConfirmation ? null : [...selectedRowKeys],
+    }));
+  };
+
+  closeDeleteConfirmation = () => {
+    this.setState({ deleteConfirmation: null });
+  };
+
+  onDeleteVisibleChange = (visible) => {
+    if (!visible) this.closeDeleteConfirmation();
+  };
+
   deleteClick = () => {
     const { dispatch } = this.props;
     const { type, dictCode, dictName, pageSize, selectedRowKeys } = this.state;
-    if (selectedRowKeys && selectedRowKeys.length > 0) {
+    const { deleteConfirmation: confirmedKeys } = this.state;
+    this.closeDeleteConfirmation();
+    if (
+      !confirmedKeys ||
+      confirmedKeys.length !== selectedRowKeys.length ||
+      !confirmedKeys.every((key) => selectedRowKeys.includes(key))
+    ) {
+      return;
+    }
+    if (confirmedKeys.length > 0) {
       dispatch({
         type: "shenyuDict/delete",
         payload: {
-          list: selectedRowKeys,
+          list: confirmedKeys,
         },
         fetchValue: {
           type,
@@ -264,6 +302,7 @@ export default class ShenYuDict extends Component {
   enableClick = () => {
     const { dispatch } = this.props;
     const { selectedRowKeys } = this.state;
+    const filterRevision = this.filterRevision;
     if (selectedRowKeys && selectedRowKeys.length > 0) {
       dispatch({
         type: "shenyuDict/fetchItem",
@@ -271,6 +310,9 @@ export default class ShenYuDict extends Component {
           id: selectedRowKeys[0],
         },
         callback: (user) => {
+          if (filterRevision !== this.filterRevision) {
+            return;
+          }
           this.statusSwitch({
             list: selectedRowKeys,
             enabled: !user.enabled,
@@ -587,6 +629,9 @@ export default class ShenYuDict extends Component {
                   position="bottom"
                   motion={false}
                   okType="danger"
+                  visible={this.state.deleteConfirmation !== null}
+                  onVisibleChange={this.onDeleteVisibleChange}
+                  onClickOutSide={this.closeDeleteConfirmation}
                   onConfirm={this.deleteClick}
                   okText={getIntlContent("SHENYU.COMMON.SURE")}
                   cancelText={getIntlContent("SHENYU.COMMON.CALCEL")}
@@ -595,6 +640,7 @@ export default class ShenYuDict extends Component {
                     type="danger"
                     theme="solid"
                     htmlType="button"
+                    onClick={this.openDeleteConfirmation}
                     icon={icon ? <ResourceIcon type={icon} /> : undefined}
                   >
                     {getIntlContent("SHENYU.SYSTEM.DELETEDATA")}
