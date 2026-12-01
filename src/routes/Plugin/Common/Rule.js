@@ -26,7 +26,7 @@ import Modal from "../../../components/ui/Modal";
 import Select from "../../../components/ui/Select";
 import Switch from "../../../components/ui/Switch";
 import { message } from "../../../components/ui/feedback";
-import styles from "./Rule.module.less";
+import styles from "./Editor.module.less";
 import { getIntlContent } from "../../../utils/IntlUtils";
 import CommonRuleHandle from "./CommonRuleHandle";
 import ComposeRuleHandle from "./ComposeRuleHandle";
