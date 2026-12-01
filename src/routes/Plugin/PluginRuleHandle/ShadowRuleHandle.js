@@ -28,6 +28,8 @@ const layout = {
 const text = (key) => getIntlContent(`SHENYU.SHADOW.${key}`);
 const field = (name) => `shadow_${name}`;
 const maxInteger = 2147483647;
+const httpToken = /^[!#$%&'*+.^_`|~\w-]+$/;
+const hostLabel = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i;
 const numbers = [
   ["sampleRate", "SAMPLE_RATE", 0, 0, 1],
   ["maxConcurrent", "MAX_CONCURRENT", 8, 1, maxInteger],
@@ -55,7 +57,6 @@ const validate = (check, key) => ({
 });
 
 function readHandle(handle) {
-  if (!handle) return {};
   try {
     const parsed = JSON.parse(handle);
     return isObject(parsed) ? parsed : null;
@@ -65,14 +66,35 @@ function readHandle(handle) {
 }
 
 function validTarget(value = "") {
-  const authority = /^https?:\/\/([^/]+)/i.exec(value);
-  if (!authority || authority[1].includes("@") || /[\s\\?#]/.test(value))
-    return false;
+  if (/[\s\\?#]/.test(value)) return false;
+  // Validate the original authority: URL normalizes some hosts that Java URI rejects.
+  const authority =
+    /^https?:\/\/(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::\d*)?(?:\/|$)/i.exec(value);
+  if (!authority) return false;
+  const host = authority[1];
   try {
-    return Boolean(new URL(value).hostname);
+    if (!new URL(value).hostname) return false;
   } catch {
     return false;
   }
+  if (host.startsWith("[")) return true;
+  const labels = host.replace(/\.$/, "").split(".");
+  if (labels.length === 1) return hostLabel.test(labels[0]);
+  if (/^\d+(?:\.\d+){3}$/.test(host)) {
+    return labels.every((label) => Number(label) <= 255);
+  }
+  return (
+    labels.every((label) => hostLabel.test(label)) &&
+    /^[a-z]/i.test(labels[labels.length - 1])
+  );
+}
+
+function validMethods(value, enabled) {
+  const methods = lines(value);
+  return (
+    (!enabled || methods.length > 0) &&
+    methods.every((method) => httpToken.test(method))
+  );
 }
 
 function readHeaders(value = "") {
@@ -82,7 +104,7 @@ function readHeaders(value = "") {
     return isObject(headers) &&
       Object.entries(headers).every(
         ([name, headerValue]) =>
-          /^[!#$%&'*+.^_`|~\w-]+$/.test(name) &&
+          httpToken.test(name) &&
           typeof headerValue === "string" &&
           !/[\r\n]/.test(headerValue),
       )
@@ -93,9 +115,13 @@ function readHeaders(value = "") {
   }
 }
 
+function initialHandle(handle) {
+  return handle == null || handle === "" ? {} : readHandle(handle);
+}
+
 export function serializeShadowRuleHandle(handle, values) {
-  const original = readHandle(handle);
-  if (!original) return undefined;
+  const original = initialHandle(handle);
+  if (!original) return values[field("handleJSON")];
   return JSON.stringify({
     ...original,
     enabled: values[field("enabled")] === true,
@@ -111,16 +137,38 @@ export function serializeShadowRuleHandle(handle, values) {
 }
 
 export default function ShadowRuleHandle({ form, handle }) {
-  const original = readHandle(handle);
-  if (!original) return <p role="alert">{text("HANDLE_INVALID")}</p>;
-
+  const original = initialHandle(handle);
   const { getFieldDecorator, getFieldValue } = form;
-  const enabled = getFieldValue(field("enabled")) ?? original.enabled === true;
   const input = (name, label, initialValue, rules, control) => (
     <Form.Item key={name} label={text(label)} {...layout}>
       {getFieldDecorator(field(name), { initialValue, rules })(control)}
     </Form.Item>
   );
+  if (!original) {
+    return (
+      <section aria-label={text("CONFIGURATION")}>
+        <p role="alert">{text("HANDLE_INVALID")}</p>
+        {input(
+          "handleJSON",
+          "HANDLE_JSON",
+          handle,
+          [
+            {
+              validator: (_, value, callback) =>
+                callback(
+                  readHandle(value)
+                    ? undefined
+                    : getIntlContent("SHENYU.PLUGIN.RULE.JSON.INVALID"),
+                ),
+            },
+          ],
+          <Input.TextArea aria-label={text("HANDLE_JSON")} rows={6} />,
+        )}
+      </section>
+    );
+  }
+
+  const enabled = getFieldValue(field("enabled")) ?? original.enabled === true;
   return (
     <section aria-label={text("CONFIGURATION")}>
       <Form.Item label={text("ENABLE")} {...layout}>
@@ -176,7 +224,7 @@ export default function ShadowRuleHandle({ form, handle }) {
           name === "methods"
             ? [
                 validate(
-                  (value) => !enabled || lines(value).length > 0,
+                  (value) => validMethods(value, enabled),
                   "METHODS_INVALID",
                 ),
               ]

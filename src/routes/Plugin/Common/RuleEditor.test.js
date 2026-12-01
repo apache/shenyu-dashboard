@@ -172,6 +172,76 @@ it("blocks an enabled shadow rule without a destination and rejects invalid boun
   expect(h.handleOk).not.toHaveBeenCalled();
 });
 
+it.each(["GET, POST", "GET POST"])(
+  "rejects multiple HTTP methods on one line: %s",
+  async (methods) => {
+    const h = mount({
+      pluginName: "shadow",
+      handle: '{"enabled":true,"target":"https://candidate.example"}',
+    });
+    const input = screen.getByLabelText("SHENYU.SHADOW.METHODS");
+    fireEvent.change(input, { target: { value: methods } });
+    const save = screen.getByRole("button", { name: "SHENYU.COMMON.SURE" });
+    fireEvent.click(save);
+    expect(
+      await screen.findByText("SHENYU.SHADOW.METHODS_INVALID"),
+    ).toBeTruthy();
+    expect(h.handleOk).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: "GET\n\nPOST" } });
+    fireEvent.click(save);
+    await waitFor(() => expect(h.handleOk).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(h.handleOk.mock.calls[0][0].handle).methods).toEqual([
+      "GET",
+      "POST",
+    ]);
+  },
+);
+
+it.each(["http://shadow_service:8080", "https://bücher.example"])(
+  "rejects a destination without a Java URI host: %s",
+  async (target) => {
+    const h = mount({
+      pluginName: "shadow",
+      handle: JSON.stringify({ enabled: true, target }),
+    });
+    const input = screen.getByLabelText("SHENYU.SHADOW.TARGET");
+    expect(input.value).toBe(target);
+    const save = screen.getByRole("button", { name: "SHENYU.COMMON.SURE" });
+    fireEvent.click(save);
+    expect(
+      await screen.findByText("SHENYU.SHADOW.TARGET_INVALID"),
+    ).toBeTruthy();
+    expect(h.handleOk).not.toHaveBeenCalled();
+
+    const validTarget = "http://[2001:db8::1]:8080/preview";
+    fireEvent.change(input, { target: { value: validTarget } });
+    fireEvent.click(save);
+    await waitFor(() => expect(h.handleOk).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(h.handleOk.mock.calls[0][0].handle).target).toBe(
+      validTarget,
+    );
+  },
+);
+
+it("repairs a non-object Shadow handle without calling the Admin API directly", async () => {
+  const h = mount({ pluginName: "shadow", handle: "null" });
+  const input = screen.getByLabelText("SHENYU.SHADOW.HANDLE_JSON");
+  expect(input.value).toBe("null");
+  const save = screen.getByRole("button", { name: "SHENYU.COMMON.SURE" });
+  fireEvent.click(save);
+  expect(
+    await screen.findByText("SHENYU.PLUGIN.RULE.JSON.INVALID"),
+  ).toBeTruthy();
+  expect(h.handleOk).not.toHaveBeenCalled();
+
+  const repaired = '{"enabled":false,"sampleRate":0,"futureOption":true}';
+  fireEvent.change(input, { target: { value: repaired } });
+  fireEvent.click(save);
+  await waitFor(() => expect(h.handleOk).toHaveBeenCalledTimes(1));
+  expect(h.handleOk.mock.calls[0][0].handle).toBe(repaired);
+});
+
 it("keeps date and time components of a time condition", () => {
   mount({
     ruleConditions: [

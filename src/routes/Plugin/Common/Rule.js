@@ -211,7 +211,6 @@ class AddModal extends Component {
           switch (isShadow ? "shadow" : handleType) {
             case "shadow":
               handle = serializeShadowRuleHandle(this.props.handle, values);
-              if (handle === undefined) return;
               break;
             case "1":
               handle = [];
