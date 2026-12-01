@@ -30,7 +30,8 @@ function setBrowserLanguage(value) {
 }
 
 afterEach(() => {
-  window.localStorage.removeItem("locale");
+  window.localStorage.removeItem("shenyu-dashboard.locale");
+  window.sessionStorage.removeItem("locale");
   delete window.navigator.language;
 });
 
@@ -52,6 +53,40 @@ it("follows the browser language until a choice is stored, without storing it", 
 it("prefers the stored choice over the browser language", () => {
   setBrowserLanguage("zh-CN");
   setStoredLocale("en-US");
-  expect(window.localStorage.getItem("locale")).toBe("en-US");
+  expect(window.localStorage.getItem("shenyu-dashboard.locale")).toBe("en-US");
+  expect(getLocale()).toBe("en-US");
+});
+
+it("ignores a stored value the dashboard has no dictionary for", () => {
+  setBrowserLanguage("zh-CN");
+  window.localStorage.setItem("shenyu-dashboard.locale", "en");
+  expect(getStoredLocale()).toBeNull();
+  expect(getLocale()).toBe("zh-CN");
+});
+
+it("is not affected by another app's plain locale key in localStorage", () => {
+  setBrowserLanguage("zh-CN");
+  window.localStorage.setItem("locale", "en");
+  expect(getLocale()).toBe("zh-CN");
+  window.localStorage.removeItem("locale");
+});
+
+it("keeps the choice an open tab made before the upgrade", () => {
+  setBrowserLanguage("zh-CN");
+  window.sessionStorage.setItem("locale", "en-US");
+  expect(getLocale()).toBe("en-US");
+  expect(getStoredLocale()).toBeNull();
+});
+
+it("ignores an unsupported legacy session value", () => {
+  setBrowserLanguage("zh-CN");
+  window.sessionStorage.setItem("locale", "fr");
+  expect(getLocale()).toBe("zh-CN");
+});
+
+it("prefers the stored choice over a legacy session value", () => {
+  setBrowserLanguage("fr-FR");
+  window.sessionStorage.setItem("locale", "zh-CN");
+  setStoredLocale("en-US");
   expect(getLocale()).toBe("en-US");
 });
