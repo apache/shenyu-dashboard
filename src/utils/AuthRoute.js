@@ -17,7 +17,7 @@
 
 import React, { Component } from "react";
 import { connect } from "react-redux";
-import Spin from "@douyinfe/semi-ui/lib/es/spin";
+import PageLoading from "../components/ui/PageLoading";
 import { Redirect, Route } from "../runtime/router";
 import { filterTree } from "./utils";
 import { getIntlContent } from "./IntlUtils";
@@ -339,12 +339,7 @@ export default class AuthRoute extends Component {
       return <Redirect to={redirectPath} />;
     }
     if (loading) {
-      return (
-        <Spin
-          tip="Loading..."
-          style={{ position: "relative", left: "50%", top: "50%" }}
-        />
-      );
+      return <PageLoading />;
     } else {
       let paths = path;
       if (paths.indexOf("/:") > -1) {
