@@ -15,12 +15,22 @@
  * limitations under the License.
  */
 
-const LOCALE_KEY = "locale";
+// A key of our own: localStorage is shared by every app on the same origin,
+// which may keep an unrelated "locale" value (such as "en") of its own.
+const LOCALE_KEY = "shenyu-dashboard.locale";
+// Older versions kept the choice, and the inferred default, in sessionStorage.
+const LEGACY_LOCALE_KEY = "locale";
+const SUPPORTED_LOCALES = ["en-US", "zh-CN"];
+
+function isSupported(locale) {
+  return SUPPORTED_LOCALES.includes(locale);
+}
 
 /** The language the user picked in the language switcher, if any. */
 export function getStoredLocale() {
   try {
-    return window.localStorage.getItem(LOCALE_KEY);
+    const locale = window.localStorage.getItem(LOCALE_KEY);
+    return isSupported(locale) ? locale : null;
   } catch (e) {
     return null;
   }
@@ -42,10 +52,26 @@ export function getBrowserLocale() {
 }
 
 /**
- * The locale to show: the user's explicit choice, otherwise the browser
- * language. The browser fallback is never stored, so the dashboard keeps
- * following the browser until the user picks a language.
+ * The locale an already open tab was using before this version: sessionStorage
+ * only lives as long as the tab, so it is read but never migrated. Old versions
+ * also stored the inferred default there, which is the same as the browser
+ * locale, so reading it changes nothing in that case.
+ */
+function getLegacySessionLocale() {
+  try {
+    const locale = window.sessionStorage.getItem(LEGACY_LOCALE_KEY);
+    return isSupported(locale) ? locale : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * The locale to show: the user's explicit choice, then the choice an open tab
+ * made before the upgrade, otherwise the browser language. The browser
+ * fallback is never stored, so the dashboard keeps following the browser until
+ * the user picks a language.
  */
 export function getLocale() {
-  return getStoredLocale() || getBrowserLocale();
+  return getStoredLocale() || getLegacySessionLocale() || getBrowserLocale();
 }
