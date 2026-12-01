@@ -3,65 +3,65 @@
     "file": "static/AuthButton-DXFg6tGR.css",
     "src": "_AuthButton-DXFg6tGR.css"
   },
-  "_AuthButton-Do3RJsk7.js": {
-    "file": "static/AuthButton-Do3RJsk7.js",
+  "_AuthButton-bXxbliR0.js": {
+    "file": "static/AuthButton-bXxbliR0.js",
     "name": "AuthButton",
     "imports": [
       "index.html",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_ResourceIcon-96yiysPW.js"
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_ResourceIcon-Wk14QQxi.js"
     ],
     "css": [
       "static/AuthButton-DXFg6tGR.css"
+    ]
+  },
+  "_DiscoveryUpstreamTable-Bmwyuh5W.js": {
+    "file": "static/DiscoveryUpstreamTable-Bmwyuh5W.js",
+    "name": "DiscoveryUpstreamTable",
+    "imports": [
+      "index.html",
+      "_Modal-BjqPKUeG.js",
+      "_Select-CFxydFvp.js",
+      "_AuthButton-bXxbliR0.js",
+      "_index-BWNPGVCo.js",
+      "_Input-rTJdDZnc.js",
+      "_difference-Dcr7acAY.js",
+      "_Switch-UDxjYgkv.js",
+      "_index-CMxVkSvr.js",
+      "_index-2EgJj4UK.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_Form-B4SCqbaT.js",
+      "_ResourceIcon-Wk14QQxi.js"
+    ],
+    "css": [
+      "static/DiscoveryUpstreamTable-DQeoWCjF.css"
     ]
   },
   "_DiscoveryUpstreamTable-DQeoWCjF.css": {
     "file": "static/DiscoveryUpstreamTable-DQeoWCjF.css",
     "src": "_DiscoveryUpstreamTable-DQeoWCjF.css"
   },
-  "_DiscoveryUpstreamTable-qptmNGz0.js": {
-    "file": "static/DiscoveryUpstreamTable-qptmNGz0.js",
-    "name": "DiscoveryUpstreamTable",
+  "_Form-B4SCqbaT.js": {
+    "file": "static/Form-B4SCqbaT.js",
+    "name": "Form",
     "imports": [
       "index.html",
-      "_Modal-Dy5zagre.js",
-      "_Select-DCeAmrZP.js",
-      "_AuthButton-Do3RJsk7.js",
-      "_index-2j0dPlJS.js",
-      "_Input-Dkt_U20F.js",
-      "_difference-CbZaaYGQ.js",
-      "_Switch-Cr758WfM.js",
-      "_index-jOUaZp1U.js",
-      "_index-4SS43jV0.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_Form-VZbaE_v-.js",
-      "_ResourceIcon-96yiysPW.js"
+      "_difference-Dcr7acAY.js",
+      "_baseForm-q_symIKm.js",
+      "_col-DP3KmwHU.js"
     ],
     "css": [
-      "static/DiscoveryUpstreamTable-DQeoWCjF.css"
+      "static/Form-DYiRZEpI.css"
     ]
   },
   "_Form-DYiRZEpI.css": {
     "file": "static/Form-DYiRZEpI.css",
     "src": "_Form-DYiRZEpI.css"
   },
-  "_Form-VZbaE_v-.js": {
-    "file": "static/Form-VZbaE_v-.js",
-    "name": "Form",
-    "imports": [
-      "index.html",
-      "_difference-CbZaaYGQ.js",
-      "_baseForm-DS77Wf3d.js",
-      "_col-10D4yN4e.js"
-    ],
-    "css": [
-      "static/Form-DYiRZEpI.css"
-    ]
-  },
-  "_IconChevronRight-W6jR5A0w.js": {
-    "file": "static/IconChevronRight-W6jR5A0w.js",
+  "_IconChevronRight-D2iGDT4x.js": {
+    "file": "static/IconChevronRight-D2iGDT4x.js",
     "name": "IconChevronRight",
     "imports": [
       "index.html"
@@ -71,12 +71,12 @@
     "file": "static/Input-BOSiaVWs.css",
     "src": "_Input-BOSiaVWs.css"
   },
-  "_Input-Dkt_U20F.js": {
-    "file": "static/Input-Dkt_U20F.js",
+  "_Input-rTJdDZnc.js": {
+    "file": "static/Input-rTJdDZnc.js",
     "name": "Input",
     "imports": [
       "index.html",
-      "_index-rCVnBwZn.js"
+      "_index-BPTcFjbm.js"
     ],
     "css": [
       "static/Input-BOSiaVWs.css"
@@ -93,24 +93,28 @@
       "static/ManagementList-C44CV1YJ.css"
     ]
   },
-  "_Modal-DDeCR_QW.css": {
-    "file": "static/Modal-DDeCR_QW.css",
-    "src": "_Modal-DDeCR_QW.css"
-  },
-  "_Modal-Dy5zagre.js": {
-    "file": "static/Modal-Dy5zagre.js",
+  "_Modal-BjqPKUeG.js": {
+    "file": "static/Modal-BjqPKUeG.js",
     "name": "Modal",
     "imports": [
       "index.html",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-rCVnBwZn.js"
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-BPTcFjbm.js"
     ],
     "css": [
       "static/Modal-DDeCR_QW.css"
     ]
   },
-  "_ResourceIcon-96yiysPW.js": {
-    "file": "static/ResourceIcon-96yiysPW.js",
+  "_Modal-DDeCR_QW.css": {
+    "file": "static/Modal-DDeCR_QW.css",
+    "src": "_Modal-DDeCR_QW.css"
+  },
+  "_ResourceIcon-BwqrrzWU.css": {
+    "file": "static/ResourceIcon-BwqrrzWU.css",
+    "src": "_ResourceIcon-BwqrrzWU.css"
+  },
+  "_ResourceIcon-Wk14QQxi.js": {
+    "file": "static/ResourceIcon-Wk14QQxi.js",
     "name": "ResourceIcon",
     "imports": [
       "index.html"
@@ -119,58 +123,54 @@
       "static/ResourceIcon-BwqrrzWU.css"
     ]
   },
-  "_ResourceIcon-BwqrrzWU.css": {
-    "file": "static/ResourceIcon-BwqrrzWU.css",
-    "src": "_ResourceIcon-BwqrrzWU.css"
-  },
-  "_Select-DCeAmrZP.js": {
-    "file": "static/Select-DCeAmrZP.js",
+  "_Select-CFxydFvp.js": {
+    "file": "static/Select-CFxydFvp.js",
     "name": "Select",
     "imports": [
       "index.html",
-      "_difference-CbZaaYGQ.js"
+      "_difference-Dcr7acAY.js"
     ]
   },
   "_Selector-C0mwd53A.css": {
     "file": "static/Selector-C0mwd53A.css",
     "src": "_Selector-C0mwd53A.css"
   },
-  "_Selector-DaWb4sp1.js": {
-    "file": "static/Selector-DaWb4sp1.js",
+  "_Selector-C9K2x7KL.js": {
+    "file": "static/Selector-C9K2x7KL.js",
     "name": "Selector",
     "imports": [
       "index.html",
-      "_index-rCVnBwZn.js",
-      "_AuthButton-Do3RJsk7.js",
-      "_col-10D4yN4e.js",
-      "_index-CUujOtq6.js",
-      "_baseForm-DS77Wf3d.js",
-      "_index-gQ-apTQx.js",
-      "_index-BWncLBS6.js",
-      "_difference-CbZaaYGQ.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_Switch-Cr758WfM.js",
-      "_Input-Dkt_U20F.js",
-      "_Select-DCeAmrZP.js",
-      "_Form-VZbaE_v-.js",
-      "_Modal-Dy5zagre.js",
-      "_DiscoveryUpstreamTable-qptmNGz0.js",
+      "_index-BPTcFjbm.js",
+      "_AuthButton-bXxbliR0.js",
+      "_col-DP3KmwHU.js",
+      "_index-Ud9LoeEP.js",
+      "_baseForm-q_symIKm.js",
+      "_index-J8igkpIY.js",
+      "_index-DX41WYX0.js",
+      "_difference-Dcr7acAY.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_Switch-UDxjYgkv.js",
+      "_Input-rTJdDZnc.js",
+      "_Select-CFxydFvp.js",
+      "_Form-B4SCqbaT.js",
+      "_Modal-BjqPKUeG.js",
+      "_DiscoveryUpstreamTable-Bmwyuh5W.js",
       "_pluginConfig-Ou6nJmr8.js"
     ],
     "css": [
       "static/Selector-C0mwd53A.css"
     ]
   },
-  "_Switch-Cr758WfM.js": {
-    "file": "static/Switch-Cr758WfM.js",
+  "_Switch-UDxjYgkv.js": {
+    "file": "static/Switch-UDxjYgkv.js",
     "name": "Switch",
     "imports": [
       "index.html",
-      "_index-CI57sIZw.js"
+      "_index-Cg-elAIO.js"
     ]
   },
-  "_TitleLogo-dSwEMvI0.js": {
-    "file": "static/TitleLogo-dSwEMvI0.js",
+  "_TitleLogo-hsYG-oHZ.js": {
+    "file": "static/TitleLogo-hsYG-oHZ.js",
     "name": "TitleLogo",
     "imports": [
       "index.html"
@@ -183,11 +183,11 @@
     "file": "static/_baseDifference-Bk8SthDJ.css",
     "src": "__baseDifference-Bk8SthDJ.css"
   },
-  "__baseDifference-CQJqlrlw.js": {
-    "file": "static/_baseDifference-CQJqlrlw.js",
+  "__baseDifference-ubEEnQ1w.js": {
+    "file": "static/_baseDifference-ubEEnQ1w.js",
     "name": "_baseDifference",
     "imports": [
-      "_index-rCVnBwZn.js",
+      "_index-BPTcFjbm.js",
       "index.html"
     ],
     "css": [
@@ -198,33 +198,37 @@
     "file": "static/baseForm-Bs-VZ5On.css",
     "src": "_baseForm-Bs-VZ5On.css"
   },
-  "_baseForm-DS77Wf3d.js": {
-    "file": "static/baseForm-DS77Wf3d.js",
+  "_baseForm-q_symIKm.js": {
+    "file": "static/baseForm-q_symIKm.js",
     "name": "baseForm",
     "imports": [
       "index.html",
-      "_difference-CbZaaYGQ.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_col-10D4yN4e.js",
-      "_Input-Dkt_U20F.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-CI57sIZw.js",
-      "_index-B0OlS1Kj.js"
+      "_difference-Dcr7acAY.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_col-DP3KmwHU.js",
+      "_Input-rTJdDZnc.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-Cg-elAIO.js",
+      "_index-DrbV91x6.js"
     ],
     "css": [
       "static/baseForm-Bs-VZ5On.css"
     ]
   },
-  "_cjs-RJ4AejsK.js": {
-    "file": "static/cjs-RJ4AejsK.js",
+  "_cjs-BmGeXt8J.js": {
+    "file": "static/cjs-BmGeXt8J.js",
     "name": "cjs",
     "imports": [
       "index.html"
     ]
   },
-  "_col-10D4yN4e.js": {
-    "file": "static/col-10D4yN4e.js",
+  "_col-BXewy14r.css": {
+    "file": "static/col-BXewy14r.css",
+    "src": "_col-BXewy14r.css"
+  },
+  "_col-DP3KmwHU.js": {
+    "file": "static/col-DP3KmwHU.js",
     "name": "col",
     "imports": [
       "index.html"
@@ -233,12 +237,8 @@
       "static/col-BXewy14r.css"
     ]
   },
-  "_col-BXewy14r.css": {
-    "file": "static/col-BXewy14r.css",
-    "src": "_col-BXewy14r.css"
-  },
-  "_dayjs.min-6Iws_A9I.js": {
-    "file": "static/dayjs.min-6Iws_A9I.js",
+  "_dayjs.min-DGO6hR2z.js": {
+    "file": "static/dayjs.min-DGO6hR2z.js",
     "name": "dayjs.min",
     "imports": [
       "index.html"
@@ -248,43 +248,26 @@
     "file": "static/difference-B159SNDT.css",
     "src": "_difference-B159SNDT.css"
   },
-  "_difference-CbZaaYGQ.js": {
-    "file": "static/difference-CbZaaYGQ.js",
+  "_difference-Dcr7acAY.js": {
+    "file": "static/difference-Dcr7acAY.js",
     "name": "difference",
     "imports": [
       "index.html",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-B0OlS1Kj.js",
-      "_Input-Dkt_U20F.js"
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-DrbV91x6.js",
+      "_Input-rTJdDZnc.js"
     ],
     "css": [
       "static/difference-B159SNDT.css"
     ]
   },
-  "_index-2j0dPlJS.js": {
-    "file": "static/index-2j0dPlJS.js",
+  "_index-2EgJj4UK.js": {
+    "file": "static/index-2EgJj4UK.js",
     "name": "index",
     "imports": [
       "index.html",
-      "_difference-CbZaaYGQ.js",
-      "_Input-Dkt_U20F.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js"
-    ],
-    "css": [
-      "static/index-Ni0aIEoZ.css"
-    ]
-  },
-  "_index-4SS43jV0.js": {
-    "file": "static/index-4SS43jV0.js",
-    "name": "index",
-    "imports": [
-      "index.html",
-      "_index-rCVnBwZn.js"
+      "_index-BPTcFjbm.js"
     ],
     "css": [
       "static/index-CNj1qdai.css"
@@ -294,40 +277,35 @@
     "file": "static/index-6rUrePJL.css",
     "src": "_index-6rUrePJL.css"
   },
-  "_index-B0OlS1Kj.js": {
-    "file": "static/index-B0OlS1Kj.js",
-    "name": "index",
-    "imports": [
-      "index.html",
-      "_index-rCVnBwZn.js"
-    ],
-    "css": [
-      "static/index-BfCZ13-x.css"
-    ]
-  },
   "_index-BI30wcOE.css": {
     "file": "static/index-BI30wcOE.css",
     "src": "_index-BI30wcOE.css"
   },
-  "_index-BWncLBS6.js": {
-    "file": "static/index-BWncLBS6.js",
+  "_index-BPTcFjbm.js": {
+    "file": "static/index-BPTcFjbm.js",
     "name": "index",
     "imports": [
       "index.html"
     ],
     "css": [
-      "static/index-Be_e1O2M.css"
+      "static/index-BnuSMD-T.css"
     ]
   },
-  "_index-BYO4y8en.js": {
-    "file": "static/index-BYO4y8en.js",
+  "_index-BWNPGVCo.js": {
+    "file": "static/index-BWNPGVCo.js",
     "name": "index",
     "imports": [
       "index.html",
-      "_index-rCVnBwZn.js"
+      "_difference-Dcr7acAY.js",
+      "_Input-rTJdDZnc.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js"
     ],
     "css": [
-      "static/index-BI30wcOE.css"
+      "static/index-Ni0aIEoZ.css"
     ]
   },
   "_index-Be_e1O2M.css": {
@@ -342,64 +320,8 @@
     "file": "static/index-BnuSMD-T.css",
     "src": "_index-BnuSMD-T.css"
   },
-  "_index-CI57sIZw.js": {
-    "file": "static/index-CI57sIZw.js",
-    "name": "index",
-    "imports": [
-      "index.html"
-    ],
-    "css": [
-      "static/index-CLgGpBZ7.css"
-    ]
-  },
-  "_index-CKpbPkiM.js": {
-    "file": "static/index-CKpbPkiM.js",
-    "name": "index",
-    "imports": [
-      "_index-rCVnBwZn.js",
-      "_Input-Dkt_U20F.js",
-      "index.html",
-      "_difference-CbZaaYGQ.js",
-      "_baseForm-DS77Wf3d.js"
-    ]
-  },
-  "_index-CLgGpBZ7.css": {
-    "file": "static/index-CLgGpBZ7.css",
-    "src": "_index-CLgGpBZ7.css"
-  },
-  "_index-CNj1qdai.css": {
-    "file": "static/index-CNj1qdai.css",
-    "src": "_index-CNj1qdai.css"
-  },
-  "_index-CUujOtq6.js": {
-    "file": "static/index-CUujOtq6.js",
-    "name": "index",
-    "imports": [
-      "_index-rCVnBwZn.js",
-      "index.html",
-      "_index-B0OlS1Kj.js"
-    ],
-    "css": [
-      "static/index-DBEa76Bf.css"
-    ]
-  },
-  "_index-CbEkWvp-.css": {
-    "file": "static/index-CbEkWvp-.css",
-    "src": "_index-CbEkWvp-.css"
-  },
-  "_index-CfaRrIwq.js": {
-    "file": "static/index-CfaRrIwq.js",
-    "name": "index",
-    "imports": [
-      "index.html"
-    ]
-  },
-  "_index-ClU1uQYs.css": {
-    "file": "static/index-ClU1uQYs.css",
-    "src": "_index-ClU1uQYs.css"
-  },
-  "_index-CzDOMq-9.js": {
-    "file": "static/index-CzDOMq-9.js",
+  "_index-CHEJez0G.js": {
+    "file": "static/index-CHEJez0G.js",
     "name": "index",
     "imports": [
       "index.html"
@@ -408,101 +330,179 @@
       "static/index-6rUrePJL.css"
     ]
   },
-  "_index-DBEa76Bf.css": {
-    "file": "static/index-DBEa76Bf.css",
-    "src": "_index-DBEa76Bf.css"
+  "_index-CLgGpBZ7.css": {
+    "file": "static/index-CLgGpBZ7.css",
+    "src": "_index-CLgGpBZ7.css"
   },
-  "_index-DrDOzv9r.js": {
-    "file": "static/index-DrDOzv9r.js",
+  "_index-CMxVkSvr.js": {
+    "file": "static/index-CMxVkSvr.js",
+    "name": "index",
+    "imports": [
+      "index.html",
+      "_index-BPTcFjbm.js"
+    ],
+    "css": [
+      "static/index-ClU1uQYs.css"
+    ]
+  },
+  "_index-CNj1qdai.css": {
+    "file": "static/index-CNj1qdai.css",
+    "src": "_index-CNj1qdai.css"
+  },
+  "_index-CT0ix-uj.js": {
+    "file": "static/index-CT0ix-uj.js",
+    "name": "index",
+    "imports": [
+      "index.html",
+      "_index-BPTcFjbm.js"
+    ],
+    "css": [
+      "static/index-BI30wcOE.css"
+    ]
+  },
+  "_index-CbEkWvp-.css": {
+    "file": "static/index-CbEkWvp-.css",
+    "src": "_index-CbEkWvp-.css"
+  },
+  "_index-Cg-elAIO.js": {
+    "file": "static/index-Cg-elAIO.js",
+    "name": "index",
+    "imports": [
+      "index.html"
+    ],
+    "css": [
+      "static/index-CLgGpBZ7.css"
+    ]
+  },
+  "_index-ClU1uQYs.css": {
+    "file": "static/index-ClU1uQYs.css",
+    "src": "_index-ClU1uQYs.css"
+  },
+  "_index-DAzFUuOt.js": {
+    "file": "static/index-DAzFUuOt.js",
     "name": "index",
     "isDynamicEntry": true,
     "imports": [
       "index.html"
     ]
   },
-  "_index-Ni0aIEoZ.css": {
-    "file": "static/index-Ni0aIEoZ.css",
-    "src": "_index-Ni0aIEoZ.css"
+  "_index-DBEa76Bf.css": {
+    "file": "static/index-DBEa76Bf.css",
+    "src": "_index-DBEa76Bf.css"
   },
-  "_index-gQ-apTQx.js": {
-    "file": "static/index-gQ-apTQx.js",
-    "name": "index",
-    "imports": [
-      "_Input-Dkt_U20F.js",
-      "index.html",
-      "_index-rCVnBwZn.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-BYO4y8en.js",
-      "_IconChevronRight-W6jR5A0w.js"
-    ],
-    "css": [
-      "static/index-CbEkWvp-.css"
-    ]
-  },
-  "_index-jOUaZp1U.js": {
-    "file": "static/index-jOUaZp1U.js",
-    "name": "index",
-    "imports": [
-      "index.html",
-      "_index-rCVnBwZn.js"
-    ],
-    "css": [
-      "static/index-ClU1uQYs.css"
-    ]
-  },
-  "_index-rCVnBwZn.js": {
-    "file": "static/index-rCVnBwZn.js",
+  "_index-DX41WYX0.js": {
+    "file": "static/index-DX41WYX0.js",
     "name": "index",
     "imports": [
       "index.html"
     ],
     "css": [
-      "static/index-BnuSMD-T.css"
+      "static/index-Be_e1O2M.css"
+    ]
+  },
+  "_index-DrbV91x6.js": {
+    "file": "static/index-DrbV91x6.js",
+    "name": "index",
+    "imports": [
+      "index.html",
+      "_index-BPTcFjbm.js"
+    ],
+    "css": [
+      "static/index-BfCZ13-x.css"
+    ]
+  },
+  "_index-J8igkpIY.js": {
+    "file": "static/index-J8igkpIY.js",
+    "name": "index",
+    "imports": [
+      "_Input-rTJdDZnc.js",
+      "index.html",
+      "_index-BPTcFjbm.js",
+      "_difference-Dcr7acAY.js",
+      "_index-CT0ix-uj.js",
+      "_IconChevronRight-D2iGDT4x.js"
+    ],
+    "css": [
+      "static/index-CbEkWvp-.css"
+    ]
+  },
+  "_index-Ni0aIEoZ.css": {
+    "file": "static/index-Ni0aIEoZ.css",
+    "src": "_index-Ni0aIEoZ.css"
+  },
+  "_index-Ud9LoeEP.js": {
+    "file": "static/index-Ud9LoeEP.js",
+    "name": "index",
+    "imports": [
+      "_index-BPTcFjbm.js",
+      "index.html",
+      "_index-DrbV91x6.js"
+    ],
+    "css": [
+      "static/index-DBEa76Bf.css"
+    ]
+  },
+  "_index-nYPV_Ua8.js": {
+    "file": "static/index-nYPV_Ua8.js",
+    "name": "index",
+    "imports": [
+      "_index-BPTcFjbm.js",
+      "_Input-rTJdDZnc.js",
+      "index.html",
+      "_difference-Dcr7acAY.js",
+      "_baseForm-q_symIKm.js"
+    ]
+  },
+  "_index-o9gIlUPZ.js": {
+    "file": "static/index-o9gIlUPZ.js",
+    "name": "index",
+    "imports": [
+      "index.html"
     ]
   },
   "_jsonObject-DukwzgtQ.js": {
     "file": "static/jsonObject-DukwzgtQ.js",
     "name": "jsonObject"
   },
-  "_namespacePlugin-BtFl5lTR.js": {
-    "file": "static/namespacePlugin-BtFl5lTR.js",
+  "_namespacePlugin-ChHgpE-E.js": {
+    "file": "static/namespacePlugin-ChHgpE-E.js",
     "name": "namespacePlugin",
     "imports": [
       "index.html",
-      "_index-BWncLBS6.js",
-      "_index-CfaRrIwq.js",
-      "_Form-VZbaE_v-.js",
-      "_Input-Dkt_U20F.js",
-      "_difference-CbZaaYGQ.js",
-      "_Modal-Dy5zagre.js",
-      "_Select-DCeAmrZP.js",
-      "_Switch-Cr758WfM.js",
+      "_index-DX41WYX0.js",
+      "_index-o9gIlUPZ.js",
+      "_Form-B4SCqbaT.js",
+      "_Input-rTJdDZnc.js",
+      "_difference-Dcr7acAY.js",
+      "_Modal-BjqPKUeG.js",
+      "_Select-CFxydFvp.js",
+      "_Switch-UDxjYgkv.js",
       "_jsonObject-DukwzgtQ.js",
       "_pluginConfig-Ou6nJmr8.js"
     ]
   },
-  "_passwordEncryption-vdZrJ_-h.js": {
-    "file": "static/passwordEncryption-vdZrJ_-h.js",
+  "_passwordEncryption-CBZxQZ-D.js": {
+    "file": "static/passwordEncryption-CBZxQZ-D.js",
     "name": "passwordEncryption",
     "imports": [
       "index.html"
     ],
     "dynamicImports": [
-      "_index-DrDOzv9r.js"
+      "_index-DAzFUuOt.js"
     ]
   },
-  "_plugin-aMky4B_p.js": {
-    "file": "static/plugin-aMky4B_p.js",
+  "_plugin-D5XTfelu.js": {
+    "file": "static/plugin-D5XTfelu.js",
     "name": "plugin",
     "imports": [
       "index.html",
-      "_index-BWncLBS6.js",
-      "_Modal-Dy5zagre.js",
-      "_Form-VZbaE_v-.js",
-      "_Switch-Cr758WfM.js",
-      "_Input-Dkt_U20F.js",
-      "_Select-DCeAmrZP.js",
-      "_difference-CbZaaYGQ.js",
+      "_index-DX41WYX0.js",
+      "_Modal-BjqPKUeG.js",
+      "_Form-B4SCqbaT.js",
+      "_Switch-UDxjYgkv.js",
+      "_Input-rTJdDZnc.js",
+      "_Select-CFxydFvp.js",
+      "_difference-Dcr7acAY.js",
       "_jsonObject-DukwzgtQ.js",
       "_pluginConfig-Ou6nJmr8.js"
     ]
@@ -516,7 +516,7 @@
     "name": "sorter"
   },
   "index.html": {
-    "file": "static/index-l8UQ7JYt.js",
+    "file": "static/index-BJowfufH.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -550,7 +550,7 @@
       "src/routes/Document/ApiDoc.js"
     ],
     "css": [
-      "static/index-dmyqTKe3.css"
+      "static/index-pbMfftip.css"
     ]
   },
   "src/assets/TitleLogo.svg": {
@@ -570,45 +570,45 @@
     "src": "src/assets/support-apache.png"
   },
   "src/layouts/BasicLayout.js": {
-    "file": "static/BasicLayout-FkvtxngB.js",
+    "file": "static/BasicLayout-CYS5CusY.js",
     "name": "BasicLayout",
     "src": "src/layouts/BasicLayout.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_TitleLogo-dSwEMvI0.js",
-      "_index-BYO4y8en.js",
-      "_difference-CbZaaYGQ.js",
-      "_Form-VZbaE_v-.js",
-      "_Input-Dkt_U20F.js",
-      "_Modal-Dy5zagre.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_Select-DCeAmrZP.js",
-      "_index-rCVnBwZn.js",
-      "_passwordEncryption-vdZrJ_-h.js",
-      "_baseForm-DS77Wf3d.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_cjs-RJ4AejsK.js",
+      "_TitleLogo-hsYG-oHZ.js",
+      "_index-CT0ix-uj.js",
+      "_difference-Dcr7acAY.js",
+      "_Form-B4SCqbaT.js",
+      "_Input-rTJdDZnc.js",
+      "_Modal-BjqPKUeG.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_Select-CFxydFvp.js",
+      "_index-BPTcFjbm.js",
+      "_passwordEncryption-CBZxQZ-D.js",
+      "_baseForm-q_symIKm.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_cjs-BmGeXt8J.js",
       "src/routes/Exception/404.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-B0OlS1Kj.js",
-      "_col-10D4yN4e.js",
-      "_index-CI57sIZw.js",
-      "_index-CzDOMq-9.js"
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-DrbV91x6.js",
+      "_col-DP3KmwHU.js",
+      "_index-Cg-elAIO.js",
+      "_index-CHEJez0G.js"
     ],
     "css": [
       "static/BasicLayout-CINQSvul.css"
     ]
   },
   "src/layouts/UserLayout.js": {
-    "file": "static/UserLayout-DcjW0SqU.js",
+    "file": "static/UserLayout-CHzKim-X.js",
     "name": "UserLayout",
     "src": "src/layouts/UserLayout.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_ResourceIcon-96yiysPW.js",
-      "_TitleLogo-dSwEMvI0.js"
+      "_ResourceIcon-Wk14QQxi.js",
+      "_TitleLogo-hsYG-oHZ.js"
     ],
     "css": [
       "static/UserLayout-Cn3ooL_m.css"
@@ -620,168 +620,168 @@
     ]
   },
   "src/routes/Document/ApiDoc.js": {
-    "file": "static/ApiDoc-Bh5NdzxE.js",
+    "file": "static/ApiDoc-BMWeNpML.js",
     "name": "ApiDoc",
     "src": "src/routes/Document/ApiDoc.js",
     "isDynamicEntry": true,
     "imports": [
-      "_col-10D4yN4e.js",
-      "_index-CUujOtq6.js",
-      "_index-4SS43jV0.js",
+      "_col-DP3KmwHU.js",
+      "_index-Ud9LoeEP.js",
+      "_index-2EgJj4UK.js",
       "index.html",
-      "_index-CKpbPkiM.js",
-      "_index-rCVnBwZn.js",
-      "_Modal-Dy5zagre.js",
-      "_Form-VZbaE_v-.js",
-      "_Input-Dkt_U20F.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-CfaRrIwq.js",
-      "_Select-DCeAmrZP.js",
-      "_index-2j0dPlJS.js",
-      "_index-gQ-apTQx.js",
-      "_AuthButton-Do3RJsk7.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_dayjs.min-6Iws_A9I.js",
-      "_index-B0OlS1Kj.js",
-      "_baseForm-DS77Wf3d.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-CI57sIZw.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js"
+      "_index-nYPV_Ua8.js",
+      "_index-BPTcFjbm.js",
+      "_Modal-BjqPKUeG.js",
+      "_Form-B4SCqbaT.js",
+      "_Input-rTJdDZnc.js",
+      "_difference-Dcr7acAY.js",
+      "_index-o9gIlUPZ.js",
+      "_Select-CFxydFvp.js",
+      "_index-BWNPGVCo.js",
+      "_index-J8igkpIY.js",
+      "_AuthButton-bXxbliR0.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_dayjs.min-DGO6hR2z.js",
+      "_index-DrbV91x6.js",
+      "_baseForm-q_symIKm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-Cg-elAIO.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js"
     ]
   },
   "src/routes/Exception/403.js": {
-    "file": "static/403-BazsCl3J.js",
+    "file": "static/403-BkPpVL4y.js",
     "name": "403",
     "src": "src/routes/Exception/403.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-CzDOMq-9.js"
+      "_index-CHEJez0G.js"
     ]
   },
   "src/routes/Exception/404.js": {
-    "file": "static/404-NNzWSZAg.js",
+    "file": "static/404-qyTr593r.js",
     "name": "404",
     "src": "src/routes/Exception/404.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-CzDOMq-9.js"
+      "_index-CHEJez0G.js"
     ]
   },
   "src/routes/Exception/500.js": {
-    "file": "static/500-C2I3UdrQ.js",
+    "file": "static/500-B1XNWOPZ.js",
     "name": "500",
     "src": "src/routes/Exception/500.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-CzDOMq-9.js"
+      "_index-CHEJez0G.js"
     ]
   },
   "src/routes/Exception/triggerException.js": {
-    "file": "static/triggerException-CP2i3T4V.js",
+    "file": "static/triggerException-DpqCQZdg.js",
     "name": "triggerException",
     "src": "src/routes/Exception/triggerException.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-CUujOtq6.js",
-      "_index-rCVnBwZn.js",
-      "_index-B0OlS1Kj.js"
+      "_index-Ud9LoeEP.js",
+      "_index-BPTcFjbm.js",
+      "_index-DrbV91x6.js"
     ],
     "css": [
       "static/triggerException-CfOOSuMD.css"
     ]
   },
   "src/routes/Home/index.js": {
-    "file": "static/Home-CVQOe0TC.js",
+    "file": "static/Home-Q0-QQW9j.js",
     "name": "Home",
     "src": "src/routes/Home/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_col-10D4yN4e.js",
-      "_index-CUujOtq6.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-jOUaZp1U.js",
-      "_Modal-Dy5zagre.js",
-      "_ResourceIcon-96yiysPW.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_col-DP3KmwHU.js",
+      "_index-Ud9LoeEP.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-CMxVkSvr.js",
+      "_Modal-BjqPKUeG.js",
+      "_ResourceIcon-Wk14QQxi.js",
       "_jsonObject-DukwzgtQ.js",
-      "_index-B0OlS1Kj.js"
+      "_index-DrbV91x6.js"
     ],
     "css": [
       "static/Home-DVUmd4pc.css"
     ]
   },
   "src/routes/Plugin/AiProxy/ApiKeys/index.js": {
-    "file": "static/ApiKeys-Czz5kf0K.js",
+    "file": "static/ApiKeys-XNp20pmr.js",
     "name": "ApiKeys",
     "src": "src/routes/Plugin/AiProxy/ApiKeys/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-2j0dPlJS.js",
-      "_AuthButton-Do3RJsk7.js",
-      "_index-jOUaZp1U.js",
-      "_Input-Dkt_U20F.js",
-      "_Switch-Cr758WfM.js",
-      "_Modal-Dy5zagre.js",
-      "_Form-VZbaE_v-.js",
-      "_ResourceIcon-96yiysPW.js",
+      "_index-BWNPGVCo.js",
+      "_AuthButton-bXxbliR0.js",
+      "_index-CMxVkSvr.js",
+      "_Input-rTJdDZnc.js",
+      "_Switch-UDxjYgkv.js",
+      "_Modal-BjqPKUeG.js",
+      "_Form-B4SCqbaT.js",
+      "_ResourceIcon-Wk14QQxi.js",
       "_ManagementList.module-BU5iOPt1.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-B0OlS1Kj.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js",
-      "_index-CI57sIZw.js",
-      "_baseForm-DS77Wf3d.js",
-      "_col-10D4yN4e.js"
+      "_difference-Dcr7acAY.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-DrbV91x6.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js",
+      "_index-Cg-elAIO.js",
+      "_baseForm-q_symIKm.js",
+      "_col-DP3KmwHU.js"
     ]
   },
   "src/routes/Plugin/Common/index.js": {
-    "file": "static/Common-C0_RG-Zu.js",
+    "file": "static/Common-uVReiC1O.js",
     "name": "Common",
     "src": "src/routes/Plugin/Common/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_col-10D4yN4e.js",
-      "_AuthButton-Do3RJsk7.js",
-      "_index-2j0dPlJS.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-rCVnBwZn.js",
-      "_Input-Dkt_U20F.js",
-      "_Switch-Cr758WfM.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_DiscoveryUpstreamTable-qptmNGz0.js",
-      "_Selector-DaWb4sp1.js",
-      "_baseForm-DS77Wf3d.js",
-      "_Form-VZbaE_v-.js",
-      "_Modal-Dy5zagre.js",
-      "_Select-DCeAmrZP.js",
+      "_col-DP3KmwHU.js",
+      "_AuthButton-bXxbliR0.js",
+      "_index-BWNPGVCo.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-BPTcFjbm.js",
+      "_Input-rTJdDZnc.js",
+      "_Switch-UDxjYgkv.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_DiscoveryUpstreamTable-Bmwyuh5W.js",
+      "_Selector-C9K2x7KL.js",
+      "_baseForm-q_symIKm.js",
+      "_Form-B4SCqbaT.js",
+      "_Modal-BjqPKUeG.js",
+      "_Select-CFxydFvp.js",
       "_pluginConfig-Ou6nJmr8.js",
-      "_index-gQ-apTQx.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-jOUaZp1U.js",
-      "_namespacePlugin-BtFl5lTR.js",
+      "_index-J8igkpIY.js",
+      "_difference-Dcr7acAY.js",
+      "_index-CMxVkSvr.js",
+      "_namespacePlugin-ChHgpE-E.js",
       "src/routes/Plugin/AiProxy/ApiKeys/index.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js",
-      "_index-CI57sIZw.js",
-      "_index-4SS43jV0.js",
-      "_index-CUujOtq6.js",
-      "_index-B0OlS1Kj.js",
-      "_index-BWncLBS6.js",
-      "_index-CfaRrIwq.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js",
+      "_index-Cg-elAIO.js",
+      "_index-2EgJj4UK.js",
+      "_index-Ud9LoeEP.js",
+      "_index-DrbV91x6.js",
+      "_index-DX41WYX0.js",
+      "_index-o9gIlUPZ.js",
       "_jsonObject-DukwzgtQ.js",
       "_ManagementList.module-BU5iOPt1.js"
     ],
@@ -790,38 +790,38 @@
     ]
   },
   "src/routes/Plugin/Discovery/index.js": {
-    "file": "static/Discovery-BHzE3OiP.js",
+    "file": "static/Discovery-BW-sAZdX.js",
     "name": "Discovery",
     "src": "src/routes/Plugin/Discovery/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-2j0dPlJS.js",
-      "_col-10D4yN4e.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-rCVnBwZn.js",
-      "_Input-Dkt_U20F.js",
-      "_Switch-Cr758WfM.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_DiscoveryUpstreamTable-qptmNGz0.js",
-      "_AuthButton-Do3RJsk7.js",
-      "_Form-VZbaE_v-.js",
-      "_Modal-Dy5zagre.js",
-      "_index-BWncLBS6.js",
-      "_index-gQ-apTQx.js",
-      "_Select-DCeAmrZP.js",
+      "_index-BWNPGVCo.js",
+      "_col-DP3KmwHU.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-BPTcFjbm.js",
+      "_Input-rTJdDZnc.js",
+      "_Switch-UDxjYgkv.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_DiscoveryUpstreamTable-Bmwyuh5W.js",
+      "_AuthButton-bXxbliR0.js",
+      "_Form-B4SCqbaT.js",
+      "_Modal-BjqPKUeG.js",
+      "_index-DX41WYX0.js",
+      "_index-J8igkpIY.js",
+      "_Select-CFxydFvp.js",
       "_pluginConfig-Ou6nJmr8.js",
-      "_index-CUujOtq6.js",
-      "_plugin-aMky4B_p.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-B0OlS1Kj.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js",
-      "_index-CI57sIZw.js",
-      "_index-jOUaZp1U.js",
-      "_index-4SS43jV0.js",
-      "_baseForm-DS77Wf3d.js",
+      "_index-Ud9LoeEP.js",
+      "_plugin-D5XTfelu.js",
+      "_difference-Dcr7acAY.js",
+      "_index-DrbV91x6.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js",
+      "_index-Cg-elAIO.js",
+      "_index-CMxVkSvr.js",
+      "_index-2EgJj4UK.js",
+      "_baseForm-q_symIKm.js",
       "_jsonObject-DukwzgtQ.js"
     ],
     "css": [
@@ -829,72 +829,72 @@
     ]
   },
   "src/routes/Plugin/McpServer/ToolsModal.js": {
-    "file": "static/ToolsModal-BUbypy4K.js",
+    "file": "static/ToolsModal-WSEYoH0W.js",
     "name": "ToolsModal",
     "src": "src/routes/Plugin/McpServer/ToolsModal.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_baseForm-DS77Wf3d.js",
-      "_Modal-Dy5zagre.js",
-      "_Input-Dkt_U20F.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-gQ-apTQx.js",
-      "_col-10D4yN4e.js",
-      "_index-CfaRrIwq.js",
-      "_DiscoveryUpstreamTable-qptmNGz0.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-CI57sIZw.js",
-      "_index-B0OlS1Kj.js",
-      "_index-BYO4y8en.js",
-      "_Select-DCeAmrZP.js",
-      "_AuthButton-Do3RJsk7.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_index-2j0dPlJS.js",
-      "_cjs-RJ4AejsK.js",
-      "_Switch-Cr758WfM.js",
-      "_index-jOUaZp1U.js",
-      "_index-4SS43jV0.js",
-      "_Form-VZbaE_v-.js"
+      "_baseForm-q_symIKm.js",
+      "_Modal-BjqPKUeG.js",
+      "_Input-rTJdDZnc.js",
+      "_difference-Dcr7acAY.js",
+      "_index-J8igkpIY.js",
+      "_col-DP3KmwHU.js",
+      "_index-o9gIlUPZ.js",
+      "_DiscoveryUpstreamTable-Bmwyuh5W.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-Cg-elAIO.js",
+      "_index-DrbV91x6.js",
+      "_index-CT0ix-uj.js",
+      "_Select-CFxydFvp.js",
+      "_AuthButton-bXxbliR0.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_index-BWNPGVCo.js",
+      "_cjs-BmGeXt8J.js",
+      "_Switch-UDxjYgkv.js",
+      "_index-CMxVkSvr.js",
+      "_index-2EgJj4UK.js",
+      "_Form-B4SCqbaT.js"
     ]
   },
   "src/routes/Plugin/McpServer/index.js": {
-    "file": "static/McpServer-De-W8Hh-.js",
+    "file": "static/McpServer-Dk8c9VSu.js",
     "name": "McpServer",
     "src": "src/routes/Plugin/McpServer/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-2j0dPlJS.js",
-      "_AuthButton-Do3RJsk7.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_col-10D4yN4e.js",
-      "_index-CfaRrIwq.js",
-      "_Input-Dkt_U20F.js",
-      "_Switch-Cr758WfM.js",
-      "_ResourceIcon-96yiysPW.js",
+      "_index-BWNPGVCo.js",
+      "_AuthButton-bXxbliR0.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_col-DP3KmwHU.js",
+      "_index-o9gIlUPZ.js",
+      "_Input-rTJdDZnc.js",
+      "_Switch-UDxjYgkv.js",
+      "_ResourceIcon-Wk14QQxi.js",
       "_ManagementList.module-BU5iOPt1.js",
-      "_DiscoveryUpstreamTable-qptmNGz0.js",
-      "_Selector-DaWb4sp1.js",
-      "_Modal-Dy5zagre.js",
-      "_index-gQ-apTQx.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-BWncLBS6.js",
-      "_namespacePlugin-BtFl5lTR.js",
-      "_Form-VZbaE_v-.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js",
-      "_index-CI57sIZw.js",
-      "_Select-DCeAmrZP.js",
-      "_index-jOUaZp1U.js",
-      "_index-4SS43jV0.js",
-      "_index-CUujOtq6.js",
-      "_index-B0OlS1Kj.js",
-      "_baseForm-DS77Wf3d.js",
+      "_DiscoveryUpstreamTable-Bmwyuh5W.js",
+      "_Selector-C9K2x7KL.js",
+      "_Modal-BjqPKUeG.js",
+      "_index-J8igkpIY.js",
+      "_difference-Dcr7acAY.js",
+      "_index-DX41WYX0.js",
+      "_namespacePlugin-ChHgpE-E.js",
+      "_Form-B4SCqbaT.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js",
+      "_index-Cg-elAIO.js",
+      "_Select-CFxydFvp.js",
+      "_index-CMxVkSvr.js",
+      "_index-2EgJj4UK.js",
+      "_index-Ud9LoeEP.js",
+      "_index-DrbV91x6.js",
+      "_baseForm-q_symIKm.js",
       "_pluginConfig-Ou6nJmr8.js",
       "_jsonObject-DukwzgtQ.js"
     ],
@@ -906,88 +906,88 @@
     ]
   },
   "src/routes/System/Alert/index.js": {
-    "file": "static/Alert-D5HwyHag.js",
+    "file": "static/Alert-CLtYAXBA.js",
     "name": "Alert",
     "src": "src/routes/System/Alert/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-2j0dPlJS.js",
-      "_AuthButton-Do3RJsk7.js",
-      "_dayjs.min-6Iws_A9I.js",
-      "_Switch-Cr758WfM.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_col-10D4yN4e.js",
-      "_Modal-Dy5zagre.js",
-      "_Form-VZbaE_v-.js",
-      "_Select-DCeAmrZP.js",
-      "_Input-Dkt_U20F.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-B0OlS1Kj.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js",
-      "_index-CI57sIZw.js",
-      "_baseForm-DS77Wf3d.js"
+      "_index-BWNPGVCo.js",
+      "_AuthButton-bXxbliR0.js",
+      "_dayjs.min-DGO6hR2z.js",
+      "_Switch-UDxjYgkv.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_col-DP3KmwHU.js",
+      "_Modal-BjqPKUeG.js",
+      "_Form-B4SCqbaT.js",
+      "_Select-CFxydFvp.js",
+      "_Input-rTJdDZnc.js",
+      "_difference-Dcr7acAY.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-DrbV91x6.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js",
+      "_index-Cg-elAIO.js",
+      "_baseForm-q_symIKm.js"
     ],
     "css": [
       "static/Alert-C-F0hPcJ.css"
     ]
   },
   "src/routes/System/AppAuth/RelateMetadata.js": {
-    "file": "static/RelateMetadata-mzYFemXs.js",
+    "file": "static/RelateMetadata-CqjUCr1z.js",
     "name": "RelateMetadata",
     "src": "src/routes/System/AppAuth/RelateMetadata.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_Modal-Dy5zagre.js",
-      "_index-B0OlS1Kj.js",
-      "_index-rCVnBwZn.js",
-      "_baseForm-DS77Wf3d.js",
-      "_difference-CbZaaYGQ.js",
-      "_Input-Dkt_U20F.js",
-      "_index-CKpbPkiM.js",
-      "_index-2j0dPlJS.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_col-10D4yN4e.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-CI57sIZw.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js"
+      "_Modal-BjqPKUeG.js",
+      "_index-DrbV91x6.js",
+      "_index-BPTcFjbm.js",
+      "_baseForm-q_symIKm.js",
+      "_difference-Dcr7acAY.js",
+      "_Input-rTJdDZnc.js",
+      "_index-nYPV_Ua8.js",
+      "_index-BWNPGVCo.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_col-DP3KmwHU.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-Cg-elAIO.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js"
     ],
     "css": [
       "static/RelateMetadata-CfpzGAWS.css"
     ]
   },
   "src/routes/System/AppAuth/index.js": {
-    "file": "static/AppAuth-DTGmDeJx.js",
+    "file": "static/AppAuth-D9dL_XUg.js",
     "name": "AppAuth",
     "src": "src/routes/System/AppAuth/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-2j0dPlJS.js",
-      "_AuthButton-Do3RJsk7.js",
-      "_dayjs.min-6Iws_A9I.js",
-      "_Switch-Cr758WfM.js",
-      "_ResourceIcon-96yiysPW.js",
+      "_index-BWNPGVCo.js",
+      "_AuthButton-bXxbliR0.js",
+      "_dayjs.min-DGO6hR2z.js",
+      "_Switch-UDxjYgkv.js",
+      "_ResourceIcon-Wk14QQxi.js",
       "_ManagementList.module-BU5iOPt1.js",
-      "_Modal-Dy5zagre.js",
-      "_Form-VZbaE_v-.js",
-      "_Input-Dkt_U20F.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js",
-      "_index-CI57sIZw.js",
-      "_baseForm-DS77Wf3d.js",
-      "_col-10D4yN4e.js",
-      "_index-B0OlS1Kj.js"
+      "_Modal-BjqPKUeG.js",
+      "_Form-B4SCqbaT.js",
+      "_Input-rTJdDZnc.js",
+      "_difference-Dcr7acAY.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js",
+      "_index-Cg-elAIO.js",
+      "_baseForm-q_symIKm.js",
+      "_col-DP3KmwHU.js",
+      "_index-DrbV91x6.js"
     ],
     "dynamicImports": [
       "src/routes/System/AppAuth/RelateMetadata.js"
@@ -997,114 +997,114 @@
     ]
   },
   "src/routes/System/Dict/index.js": {
-    "file": "static/Dict-ClzDV4ew.js",
+    "file": "static/Dict-BMpKSPDV.js",
     "name": "Dict",
     "src": "src/routes/System/Dict/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-2j0dPlJS.js",
-      "_AuthButton-Do3RJsk7.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_Input-Dkt_U20F.js",
-      "_Switch-Cr758WfM.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_Modal-Dy5zagre.js",
-      "_Form-VZbaE_v-.js",
-      "_difference-CbZaaYGQ.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js",
-      "_index-CI57sIZw.js",
-      "_baseForm-DS77Wf3d.js",
-      "_col-10D4yN4e.js",
-      "_index-B0OlS1Kj.js"
+      "_index-BWNPGVCo.js",
+      "_AuthButton-bXxbliR0.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_Input-rTJdDZnc.js",
+      "_Switch-UDxjYgkv.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_Modal-BjqPKUeG.js",
+      "_Form-B4SCqbaT.js",
+      "_difference-Dcr7acAY.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js",
+      "_index-Cg-elAIO.js",
+      "_baseForm-q_symIKm.js",
+      "_col-DP3KmwHU.js",
+      "_index-DrbV91x6.js"
     ],
     "css": [
       "static/Dict-CAGw0-XP.css"
     ]
   },
   "src/routes/System/Instance/index.js": {
-    "file": "static/Instance-DjnuhosH.js",
+    "file": "static/Instance-D6ng82Do.js",
     "name": "Instance",
     "src": "src/routes/System/Instance/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-2j0dPlJS.js",
-      "_index-CUujOtq6.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-rCVnBwZn.js",
-      "_dayjs.min-6Iws_A9I.js",
-      "_Input-Dkt_U20F.js",
-      "_Select-DCeAmrZP.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_AuthButton-Do3RJsk7.js",
+      "_index-BWNPGVCo.js",
+      "_index-Ud9LoeEP.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-BPTcFjbm.js",
+      "_dayjs.min-DGO6hR2z.js",
+      "_Input-rTJdDZnc.js",
+      "_Select-CFxydFvp.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_AuthButton-bXxbliR0.js",
       "_sorter-rVGY6hkP.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-B0OlS1Kj.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js"
+      "_difference-Dcr7acAY.js",
+      "_index-DrbV91x6.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js"
     ],
     "css": [
       "static/Instance-CjVA5D3L.css"
     ]
   },
   "src/routes/System/Metadata/AddModal.js": {
-    "file": "static/AddModal-EV5KZksx.js",
+    "file": "static/AddModal-wpUm4gTX.js",
     "name": "AddModal",
     "src": "src/routes/System/Metadata/AddModal.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_baseForm-DS77Wf3d.js",
-      "_Modal-Dy5zagre.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-B0OlS1Kj.js",
-      "_Input-Dkt_U20F.js",
-      "_col-10D4yN4e.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-CI57sIZw.js"
+      "_baseForm-q_symIKm.js",
+      "_Modal-BjqPKUeG.js",
+      "_difference-Dcr7acAY.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-DrbV91x6.js",
+      "_Input-rTJdDZnc.js",
+      "_col-DP3KmwHU.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-Cg-elAIO.js"
     ]
   },
   "src/routes/System/Metadata/MetadataTable.js": {
-    "file": "static/MetadataTable-B3nPyj9C.js",
+    "file": "static/MetadataTable-DBx5XXmS.js",
     "name": "MetadataTable",
     "src": "src/routes/System/Metadata/MetadataTable.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-2j0dPlJS.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-B0OlS1Kj.js",
-      "_Input-Dkt_U20F.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js"
+      "_index-BWNPGVCo.js",
+      "_difference-Dcr7acAY.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-DrbV91x6.js",
+      "_Input-rTJdDZnc.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js"
     ]
   },
   "src/routes/System/Metadata/index.js": {
-    "file": "static/Metadata-dNedXW1W.js",
+    "file": "static/Metadata-C7oDzvm8.js",
     "name": "Metadata",
     "src": "src/routes/System/Metadata/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_AuthButton-Do3RJsk7.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_Input-Dkt_U20F.js",
-      "_Switch-Cr758WfM.js",
-      "_ResourceIcon-96yiysPW.js",
+      "_AuthButton-bXxbliR0.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_Input-rTJdDZnc.js",
+      "_Switch-UDxjYgkv.js",
+      "_ResourceIcon-Wk14QQxi.js",
       "_ManagementList.module-BU5iOPt1.js",
-      "_Modal-Dy5zagre.js",
-      "_index-CI57sIZw.js"
+      "_Modal-BjqPKUeG.js",
+      "_index-Cg-elAIO.js"
     ],
     "dynamicImports": [
       "src/routes/System/Metadata/MetadataTable.js",
@@ -1112,300 +1112,300 @@
     ]
   },
   "src/routes/System/Namespace/index.js": {
-    "file": "static/Namespace-DI2xnz-c.js",
+    "file": "static/Namespace-DD-_xVgS.js",
     "name": "Namespace",
     "src": "src/routes/System/Namespace/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_AuthButton-Do3RJsk7.js",
-      "_index-2j0dPlJS.js",
-      "_Input-Dkt_U20F.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_Modal-Dy5zagre.js",
-      "_Form-VZbaE_v-.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-B0OlS1Kj.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js",
-      "_baseForm-DS77Wf3d.js",
-      "_col-10D4yN4e.js",
-      "_index-CI57sIZw.js"
+      "_AuthButton-bXxbliR0.js",
+      "_index-BWNPGVCo.js",
+      "_Input-rTJdDZnc.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_Modal-BjqPKUeG.js",
+      "_Form-B4SCqbaT.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_difference-Dcr7acAY.js",
+      "_index-DrbV91x6.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js",
+      "_baseForm-q_symIKm.js",
+      "_col-DP3KmwHU.js",
+      "_index-Cg-elAIO.js"
     ],
     "css": [
       "static/Namespace-BH1HVqSh.css"
     ]
   },
   "src/routes/System/NamespacePlugin/index.js": {
-    "file": "static/NamespacePlugin-Q8CXsQce.js",
+    "file": "static/NamespacePlugin-BtpCcL1h.js",
     "name": "NamespacePlugin",
     "src": "src/routes/System/NamespacePlugin/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_AuthButton-Do3RJsk7.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-2j0dPlJS.js",
-      "_Input-Dkt_U20F.js",
-      "_Switch-Cr758WfM.js",
-      "_ResourceIcon-96yiysPW.js",
+      "_AuthButton-bXxbliR0.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-BWNPGVCo.js",
+      "_Input-rTJdDZnc.js",
+      "_Switch-UDxjYgkv.js",
+      "_ResourceIcon-Wk14QQxi.js",
       "_ManagementList.module-BU5iOPt1.js",
-      "_Select-DCeAmrZP.js",
+      "_Select-CFxydFvp.js",
       "_sorter-rVGY6hkP.js",
       "_jsonObject-DukwzgtQ.js",
-      "_namespacePlugin-BtFl5lTR.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-B0OlS1Kj.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js",
-      "_index-CI57sIZw.js",
-      "_index-BWncLBS6.js",
-      "_index-CfaRrIwq.js",
-      "_Form-VZbaE_v-.js",
-      "_baseForm-DS77Wf3d.js",
-      "_col-10D4yN4e.js",
-      "_Modal-Dy5zagre.js",
+      "_namespacePlugin-ChHgpE-E.js",
+      "_difference-Dcr7acAY.js",
+      "_index-DrbV91x6.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js",
+      "_index-Cg-elAIO.js",
+      "_index-DX41WYX0.js",
+      "_index-o9gIlUPZ.js",
+      "_Form-B4SCqbaT.js",
+      "_baseForm-q_symIKm.js",
+      "_col-DP3KmwHU.js",
+      "_Modal-BjqPKUeG.js",
       "_pluginConfig-Ou6nJmr8.js"
     ]
   },
   "src/routes/System/Plugin/index.js": {
-    "file": "static/Plugin-BNqRaWSP.js",
+    "file": "static/Plugin-DlCPuUhT.js",
     "name": "Plugin",
     "src": "src/routes/System/Plugin/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_AuthButton-Do3RJsk7.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-2j0dPlJS.js",
-      "_index-BYO4y8en.js",
-      "_Input-Dkt_U20F.js",
-      "_Switch-Cr758WfM.js",
-      "_ResourceIcon-96yiysPW.js",
+      "_AuthButton-bXxbliR0.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-BWNPGVCo.js",
+      "_index-CT0ix-uj.js",
+      "_Input-rTJdDZnc.js",
+      "_Switch-UDxjYgkv.js",
+      "_ResourceIcon-Wk14QQxi.js",
       "_ManagementList.module-BU5iOPt1.js",
-      "_Select-DCeAmrZP.js",
-      "_plugin-aMky4B_p.js",
+      "_Select-CFxydFvp.js",
+      "_plugin-D5XTfelu.js",
       "_sorter-rVGY6hkP.js",
       "_jsonObject-DukwzgtQ.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-B0OlS1Kj.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_cjs-RJ4AejsK.js",
-      "_index-CI57sIZw.js",
-      "_index-BWncLBS6.js",
-      "_Modal-Dy5zagre.js",
-      "_Form-VZbaE_v-.js",
-      "_baseForm-DS77Wf3d.js",
-      "_col-10D4yN4e.js",
+      "_difference-Dcr7acAY.js",
+      "_index-DrbV91x6.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_cjs-BmGeXt8J.js",
+      "_index-Cg-elAIO.js",
+      "_index-DX41WYX0.js",
+      "_Modal-BjqPKUeG.js",
+      "_Form-B4SCqbaT.js",
+      "_baseForm-q_symIKm.js",
+      "_col-DP3KmwHU.js",
       "_pluginConfig-Ou6nJmr8.js"
     ]
   },
   "src/routes/System/PluginHandle/index.js": {
-    "file": "static/PluginHandle-D-Uskg7B.js",
+    "file": "static/PluginHandle-DhEM2zIs.js",
     "name": "PluginHandle",
     "src": "src/routes/System/PluginHandle/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-2j0dPlJS.js",
-      "_AuthButton-Do3RJsk7.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_Input-Dkt_U20F.js",
-      "_Select-DCeAmrZP.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_Modal-Dy5zagre.js",
-      "_Form-VZbaE_v-.js",
-      "_difference-CbZaaYGQ.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js",
-      "_baseForm-DS77Wf3d.js",
-      "_col-10D4yN4e.js",
-      "_index-CI57sIZw.js",
-      "_index-B0OlS1Kj.js"
+      "_index-BWNPGVCo.js",
+      "_AuthButton-bXxbliR0.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_Input-rTJdDZnc.js",
+      "_Select-CFxydFvp.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_Modal-BjqPKUeG.js",
+      "_Form-B4SCqbaT.js",
+      "_difference-Dcr7acAY.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js",
+      "_baseForm-q_symIKm.js",
+      "_col-DP3KmwHU.js",
+      "_index-Cg-elAIO.js",
+      "_index-DrbV91x6.js"
     ],
     "css": [
       "static/PluginHandle-DJMy8mAI.css"
     ]
   },
   "src/routes/System/Registry/index.js": {
-    "file": "static/Registry-DRwHtp0Z.js",
+    "file": "static/Registry-V22JzHfN.js",
     "name": "Registry",
     "src": "src/routes/System/Registry/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-2j0dPlJS.js",
-      "_AuthButton-Do3RJsk7.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-rCVnBwZn.js",
-      "_Input-Dkt_U20F.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_Modal-Dy5zagre.js",
-      "_Form-VZbaE_v-.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-B0OlS1Kj.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js",
-      "_baseForm-DS77Wf3d.js",
-      "_col-10D4yN4e.js",
-      "_index-CI57sIZw.js"
+      "_index-BWNPGVCo.js",
+      "_AuthButton-bXxbliR0.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-BPTcFjbm.js",
+      "_Input-rTJdDZnc.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_Modal-BjqPKUeG.js",
+      "_Form-B4SCqbaT.js",
+      "_difference-Dcr7acAY.js",
+      "_index-DrbV91x6.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js",
+      "_baseForm-q_symIKm.js",
+      "_col-DP3KmwHU.js",
+      "_index-Cg-elAIO.js"
     ],
     "css": [
       "static/Registry-C7_9TnqK.css"
     ]
   },
   "src/routes/System/Resource/index.js": {
-    "file": "static/Resource-DrCDBdyy.js",
+    "file": "static/Resource-DRmVIDHH.js",
     "name": "Resource",
     "src": "src/routes/System/Resource/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-CKpbPkiM.js",
-      "_index-2j0dPlJS.js",
-      "_AuthButton-Do3RJsk7.js",
-      "_Input-Dkt_U20F.js",
-      "_index-rCVnBwZn.js",
-      "_Modal-Dy5zagre.js",
-      "_Form-VZbaE_v-.js",
-      "_Select-DCeAmrZP.js",
-      "_difference-CbZaaYGQ.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_index-CUujOtq6.js",
-      "_baseForm-DS77Wf3d.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_col-10D4yN4e.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-CI57sIZw.js",
-      "_index-B0OlS1Kj.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js"
+      "_index-nYPV_Ua8.js",
+      "_index-BWNPGVCo.js",
+      "_AuthButton-bXxbliR0.js",
+      "_Input-rTJdDZnc.js",
+      "_index-BPTcFjbm.js",
+      "_Modal-BjqPKUeG.js",
+      "_Form-B4SCqbaT.js",
+      "_Select-CFxydFvp.js",
+      "_difference-Dcr7acAY.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_index-Ud9LoeEP.js",
+      "_baseForm-q_symIKm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_col-DP3KmwHU.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-Cg-elAIO.js",
+      "_index-DrbV91x6.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js"
     ],
     "css": [
       "static/Resource-CqH0jr11.css"
     ]
   },
   "src/routes/System/Role/index.js": {
-    "file": "static/Role-B0FrY4nE.js",
+    "file": "static/Role-BKTYE93O.js",
     "name": "Role",
     "src": "src/routes/System/Role/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-2j0dPlJS.js",
-      "_AuthButton-Do3RJsk7.js",
-      "_Input-Dkt_U20F.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_index-CKpbPkiM.js",
-      "_index-BWncLBS6.js",
-      "_Modal-Dy5zagre.js",
-      "_Form-VZbaE_v-.js",
-      "_difference-CbZaaYGQ.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-B0OlS1Kj.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js",
-      "_baseForm-DS77Wf3d.js",
-      "_col-10D4yN4e.js",
-      "_index-CI57sIZw.js"
+      "_index-BWNPGVCo.js",
+      "_AuthButton-bXxbliR0.js",
+      "_Input-rTJdDZnc.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_index-nYPV_Ua8.js",
+      "_index-DX41WYX0.js",
+      "_Modal-BjqPKUeG.js",
+      "_Form-B4SCqbaT.js",
+      "_difference-Dcr7acAY.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-DrbV91x6.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js",
+      "_baseForm-q_symIKm.js",
+      "_col-DP3KmwHU.js",
+      "_index-Cg-elAIO.js"
     ],
     "css": [
       "static/Role-CbTFaLxa.css"
     ]
   },
   "src/routes/System/Scale/index.js": {
-    "file": "static/Scale-CClLoZaM.js",
+    "file": "static/Scale-YgtV7w9m.js",
     "name": "Scale",
     "src": "src/routes/System/Scale/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_AuthButton-Do3RJsk7.js",
-      "_col-10D4yN4e.js",
-      "_index-2j0dPlJS.js",
-      "_index-rCVnBwZn.js",
-      "_Input-Dkt_U20F.js",
-      "_Select-DCeAmrZP.js",
-      "_Switch-Cr758WfM.js",
-      "_ResourceIcon-96yiysPW.js",
+      "_AuthButton-bXxbliR0.js",
+      "_col-DP3KmwHU.js",
+      "_index-BWNPGVCo.js",
+      "_index-BPTcFjbm.js",
+      "_Input-rTJdDZnc.js",
+      "_Select-CFxydFvp.js",
+      "_Switch-UDxjYgkv.js",
+      "_ResourceIcon-Wk14QQxi.js",
       "_ManagementList.module-BU5iOPt1.js",
-      "_Modal-Dy5zagre.js",
-      "_Form-VZbaE_v-.js",
-      "_baseForm-DS77Wf3d.js",
-      "_difference-CbZaaYGQ.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js",
-      "_index-CI57sIZw.js",
-      "_index-B0OlS1Kj.js"
+      "_Modal-BjqPKUeG.js",
+      "_Form-B4SCqbaT.js",
+      "_baseForm-q_symIKm.js",
+      "_difference-Dcr7acAY.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js",
+      "_index-Cg-elAIO.js",
+      "_index-DrbV91x6.js"
     ]
   },
   "src/routes/System/User/index.js": {
-    "file": "static/User-BuYquC_-.js",
+    "file": "static/User-BVigxz6g.js",
     "name": "User",
     "src": "src/routes/System/User/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_AuthButton-Do3RJsk7.js",
-      "_index-2j0dPlJS.js",
-      "_Input-Dkt_U20F.js",
-      "_Switch-Cr758WfM.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_Modal-Dy5zagre.js",
-      "_Form-VZbaE_v-.js",
-      "_Select-DCeAmrZP.js",
-      "_index-CKpbPkiM.js",
-      "_difference-CbZaaYGQ.js",
-      "_col-10D4yN4e.js",
-      "_index-4SS43jV0.js",
-      "_index-rCVnBwZn.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_index-BYO4y8en.js",
-      "_cjs-RJ4AejsK.js",
-      "_index-CI57sIZw.js",
-      "_baseForm-DS77Wf3d.js",
-      "_index-B0OlS1Kj.js"
+      "_AuthButton-bXxbliR0.js",
+      "_index-BWNPGVCo.js",
+      "_Input-rTJdDZnc.js",
+      "_Switch-UDxjYgkv.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_Modal-BjqPKUeG.js",
+      "_Form-B4SCqbaT.js",
+      "_Select-CFxydFvp.js",
+      "_index-nYPV_Ua8.js",
+      "_difference-Dcr7acAY.js",
+      "_col-DP3KmwHU.js",
+      "_index-2EgJj4UK.js",
+      "_index-BPTcFjbm.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_index-CT0ix-uj.js",
+      "_cjs-BmGeXt8J.js",
+      "_index-Cg-elAIO.js",
+      "_baseForm-q_symIKm.js",
+      "_index-DrbV91x6.js"
     ],
     "css": [
       "static/User-EhGRS1QV.css"
     ]
   },
   "src/routes/User/Login.js": {
-    "file": "static/Login-TBfapoVa.js",
+    "file": "static/Login-aumPhEXR.js",
     "name": "Login",
     "src": "src/routes/User/Login.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_index-jOUaZp1U.js",
-      "_index-gQ-apTQx.js",
-      "_Form-VZbaE_v-.js",
-      "_col-10D4yN4e.js",
-      "_Input-Dkt_U20F.js",
-      "_ResourceIcon-96yiysPW.js",
-      "_passwordEncryption-vdZrJ_-h.js",
-      "_index-rCVnBwZn.js",
-      "_difference-CbZaaYGQ.js",
-      "__baseDifference-CQJqlrlw.js",
-      "_index-B0OlS1Kj.js",
-      "_index-BYO4y8en.js",
-      "_IconChevronRight-W6jR5A0w.js",
-      "_baseForm-DS77Wf3d.js",
-      "_index-CI57sIZw.js"
+      "_index-CMxVkSvr.js",
+      "_index-J8igkpIY.js",
+      "_Form-B4SCqbaT.js",
+      "_col-DP3KmwHU.js",
+      "_Input-rTJdDZnc.js",
+      "_ResourceIcon-Wk14QQxi.js",
+      "_passwordEncryption-CBZxQZ-D.js",
+      "_index-BPTcFjbm.js",
+      "_difference-Dcr7acAY.js",
+      "__baseDifference-ubEEnQ1w.js",
+      "_index-DrbV91x6.js",
+      "_index-CT0ix-uj.js",
+      "_IconChevronRight-D2iGDT4x.js",
+      "_baseForm-q_symIKm.js",
+      "_index-Cg-elAIO.js"
     ],
     "css": [
       "static/Login-BkDkfcep.css"
