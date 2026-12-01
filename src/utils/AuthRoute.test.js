@@ -171,14 +171,14 @@ it("rebuilds cached sidebar entries when the resource menu tree changes", () => 
 it("keeps locale-specific caches consistent after their permission source changes", () => {
   const plugins = [];
   const tree = [];
-  window.localStorage.setItem("locale", "en-US");
+  window.localStorage.setItem("shenyu-dashboard.locale", "en-US");
   getAuthMenus(plugins, tree, sidebarPermissions, true);
-  window.localStorage.setItem("locale", "zh-CN");
+  window.localStorage.setItem("shenyu-dashboard.locale", "zh-CN");
   const emptyPermissions = { menu: [] };
   expect(getAuthMenus(plugins, tree, emptyPermissions, true)).toEqual([]);
-  window.localStorage.setItem("locale", "en-US");
+  window.localStorage.setItem("shenyu-dashboard.locale", "en-US");
   expect(getAuthMenus(plugins, tree, emptyPermissions, true)).toEqual([]);
-  window.localStorage.removeItem("locale");
+  window.localStorage.removeItem("shenyu-dashboard.locale");
 });
 
 it("removes parent menus when none of their children are authorized", () => {
