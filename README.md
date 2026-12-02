@@ -49,6 +49,30 @@ npm run build
 cp -rf dist/* shenyu-admin/src/main/resources/static/
 ```
 
+### Matching-condition editor compatibility
+
+The selector and rule editors use the version 1 Admin catalog when
+`GET /matching-conditions?version=1` is available. Older Admin versions and
+unrecognized catalog versions use the existing dictionary choices. With the
+catalog, select **Request path**, **HTTP method** and **Request header** to
+configure conditions such as `/orders/**` (Ant path pattern), `GET` (equals)
+and `X-Tenant` (equals). A literal prefix uses ordinary text such as
+`/orders/`. Keep each condition in its own row and select AND to require all
+three. Existing custom values remain visible when editing or copying a row.
+If a source change would replace a configured name or operator, the editor
+shows the change before applying it. When Admin enables strict condition
+validation, rejected writes display the returned field errors on the submitted
+rows, leaving the rest of the form available for editing. The v1 Admin contract
+returns up to four diagnostics in the form `conditions[i].field=CODE` after
+`Matching condition validation failed: `. Other errors use the form-level warning.
+Admin requires a
+nonempty field name on the wire, including for sources that ignore the name.
+New fixed-source conditions use `/`. Previously saved names are preserved;
+a row with a missing placeholder can be repaired in the editor.
+
+After Dashboard changes merge, the [build synchronization workflow](.github/workflows/sync-to-main.yml)
+builds the frontend and opens a PR with the assets in ShenYu Admin.
+
 ## Tests
 
 Install dependencies with `npm ci`, then run:

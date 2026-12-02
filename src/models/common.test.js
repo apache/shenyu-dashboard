@@ -131,3 +131,22 @@ describe("common export effects", () => {
     expect(message.error).toHaveBeenCalledWith("Export failed");
   });
 });
+
+it.each(["addRule", "updateRule", "addSelector", "updateSelector"])(
+  "%s sends rejected condition writes back to the owning form",
+  (effect) => {
+    const text =
+      "Matching condition validation failed: conditions[0].paramValue=INVALID_REGEX";
+    const callback = jest.fn();
+    const onConditionError = jest.fn(() => true);
+    const iterator = common.effects[effect](
+      { payload: {}, callback, onConditionError },
+      { call: jest.fn(), put: jest.fn() },
+    );
+    iterator.next();
+    expect(iterator.next({ code: 500, message: text }).done).toBe(true);
+    expect(onConditionError).toHaveBeenCalledWith(text);
+    expect(callback).not.toHaveBeenCalled();
+    expect(message.warn).not.toHaveBeenCalled();
+  },
+);

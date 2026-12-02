@@ -23,9 +23,13 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { fetchMatchingConditions } from "../../../services/api";
 import Form from "../../../components/ui/Form";
 import ConnectedSelector from "./Selector";
 
+jest.mock("../../../services/api", () => ({
+  fetchMatchingConditions: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("./SelectorCopy", () => () => null);
 jest.mock("../Discovery/DiscoveryLookupModal", () => () => null);
 jest.mock("../../../utils/IntlUtils", () => ({ getIntlContent: (key) => key }));
@@ -134,4 +138,114 @@ it("saves an upstream row independently of the parent selector form", async () =
     { ...upstream, url: "updated.invalid:8080" },
   ]);
   expect(document.querySelectorAll("form form")).toHaveLength(0);
+});
+
+it("preserves existing method conditions while async descriptors replace the dictionary controls", async () => {
+  fetchMatchingConditions.mockResolvedValueOnce({
+    code: 200,
+    data: {
+      version: "1",
+      sources: [
+        {
+          id: "req_method",
+          displayKey: "method-label",
+          status: "SUPPORTED",
+          valueType: "HTTP_METHOD",
+          runtimeRegistered: true,
+          operatorIds: ["="],
+          examples: [],
+        },
+      ],
+      operators: [{ id: "=", displayKey: "operator-label" }],
+    },
+  });
+  const stored = {
+    paramType: "req_method",
+    operator: "=",
+    paramName: "saved-placeholder",
+    paramValue: "PROPFIND",
+  };
+  const form = mount({ type: 1, matchMode: 0, selectorConditions: [stored] });
+  form.resolve([]);
+  const input = await screen.findByRole("combobox", {
+    name: "SHENYU.CONDITION.VALUE",
+  });
+  expect(input.value).toBe("PROPFIND");
+  expect(input.list).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await waitFor(() => expect(form.handleOk).toHaveBeenCalled());
+  expect(form.handleOk.mock.calls[0][0].selectorConditions).toEqual([stored]);
+});
+
+it("associates strict Admin write errors with the submitted row and drops stale errors after an edit", async () => {
+  const row = {
+    paramType: "header",
+    operator: "regex",
+    paramName: "X-Tenant",
+    paramValue: "[",
+  };
+  const form = mount({ matchMode: 0, type: 1, selectorConditions: [row] });
+  form.resolve([]);
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await waitFor(() => expect(form.handleOk).toHaveBeenCalled());
+  const report = form.handleOk.mock.calls[0][1];
+  const error =
+    "Matching condition validation failed: conditions[0].paramValue=INVALID_REGEX";
+  act(() => expect(report(error)).toBe(true));
+  expect(screen.getByRole("alert").textContent).toContain(
+    "SHENYU.CONDITION.ERROR.INVALID_REGEX",
+  );
+  fireEvent.change(screen.getByDisplayValue("["), {
+    target: { value: "[A-Z]" },
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+  act(() => report(error));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("keeps the custom gateway's field name for an unregistered descriptor and repairs a missing wire placeholder explicitly", async () => {
+  const source = {
+    id: "path",
+    displayKey: "custom-label",
+    status: "DECLARED_NOT_REGISTERED",
+    paramNameRequired: false,
+    runtimeRegistered: false,
+    operatorIds: ["="],
+  };
+  fetchMatchingConditions.mockResolvedValueOnce({
+    code: 200,
+    data: {
+      version: "1",
+      sources: [source],
+      operators: [{ id: "=", displayKey: "equals" }],
+    },
+  });
+  const stored = {
+    paramType: source.id,
+    paramName: "X-Custom",
+    operator: "=",
+    paramValue: "one",
+  };
+  const broken = { ...stored, paramName: "", paramValue: "two" };
+  const form = mount({
+    type: 1,
+    matchMode: 0,
+    selectorConditions: [stored, broken],
+  });
+  form.resolve([]);
+  await screen.findByRole("button", {
+    name: "SHENYU.CONDITION.USE_PLACEHOLDER",
+  });
+  expect(screen.getByDisplayValue("X-Custom")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  expect(form.handleOk).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByRole("button", { name: "SHENYU.CONDITION.USE_PLACEHOLDER" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await waitFor(() => expect(form.handleOk).toHaveBeenCalled());
+  expect(form.handleOk.mock.calls[0][0].selectorConditions).toEqual([
+    stored,
+    { ...broken, paramName: "/" },
+  ]);
 });

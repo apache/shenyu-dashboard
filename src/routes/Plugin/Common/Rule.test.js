@@ -25,6 +25,9 @@ import {
 } from "@testing-library/react";
 import Rule from "./Rule";
 
+jest.mock("../../../services/api", () => ({
+  fetchMatchingConditions: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("react-redux", () => ({ connect: () => (component) => component }));
 jest.mock("../../../utils/IntlUtils", () => ({ getIntlContent: (key) => key }));
 jest.mock("./RuleCopy", () => () => null);

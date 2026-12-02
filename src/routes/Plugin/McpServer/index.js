@@ -271,7 +271,7 @@ export default class McpServer extends Component {
             ]}
             discoveryConfig={discoveryConfig}
             isDiscovery={true}
-            handleOk={(selector) => {
+            handleOk={(selector, onConditionError) => {
               const {
                 name: selectorName,
                 listenerNode,
@@ -285,6 +285,7 @@ export default class McpServer extends Component {
               const upstreamsWithProps = this.getUpstreamsWithProps(upstreams);
               dispatch({
                 type: "common/addSelector",
+                onConditionError,
                 payload: {
                   pluginId,
                   ...selector,
@@ -329,9 +330,10 @@ export default class McpServer extends Component {
             pluginId={pluginId}
             multiSelectorHandle={multiSelectorHandle}
             isDiscovery={false}
-            handleOk={(selector) => {
+            handleOk={(selector, onConditionError) => {
               dispatch({
                 type: "common/addSelector",
+                onConditionError,
                 payload: {
                   pluginId,
                   ...selector,
@@ -654,9 +656,10 @@ export default class McpServer extends Component {
                 discoveryUpstreams={updateArray}
                 isAdd={false}
                 isDiscovery={true}
-                handleOk={(values) => {
+                handleOk={(values, onConditionError) => {
                   dispatch({
                     type: "common/updateSelector",
+                    onConditionError,
                     payload: {
                       pluginId,
                       ...values,
@@ -721,9 +724,10 @@ export default class McpServer extends Component {
                 {...selector}
                 multiSelectorHandle={multiSelectorHandle}
                 isDiscovery={false}
-                handleOk={(values) => {
+                handleOk={(values, onConditionError) => {
                   dispatch({
                     type: "common/updateSelector",
+                    onConditionError,
                     payload: {
                       pluginId,
                       ...values,
