@@ -116,6 +116,28 @@ it("uses the applicable operators from v1, suggests methods, and retains custom 
   expect(onChange).toHaveBeenCalledWith("PROPFIND");
 });
 
+it("keeps client host in advanced choices and request domain and client IP in common choices", async () => {
+  const sources = ["host", "domain", "ip"].map((id) => ({
+    ...method,
+    id,
+    displayKey: id,
+  }));
+  fetchMatchingConditions.mockResolvedValue({
+    ...catalog,
+    data: { ...catalog.data, sources },
+  });
+  render(<Editor value="host" />);
+  const advanced = await screen.findByRole("group", {
+    name: "SHENYU.CONDITION.ADVANCED",
+  });
+  expect(within(advanced).getByRole("option", { name: "host" }).selected).toBe(
+    true,
+  );
+  for (const name of ["domain", "ip"]) {
+    expect(screen.getByRole("option", { name }).closest("optgroup")).toBeNull();
+  }
+});
+
 it("keeps stored custom sources and operators even when neither dictionary contains them", async () => {
   fetchMatchingConditions.mockResolvedValue(catalog);
   render(<Editor value="custom-source" operator="custom-op" />);

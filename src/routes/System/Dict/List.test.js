@@ -77,14 +77,20 @@ const record = {
   sort: 0,
   enabled: true,
 };
-function setup() {
+const secondRecord = {
+  ...record,
+  id: "row-2",
+  dictCode: "one",
+  dictName: "One",
+};
+function setup(records = [record]) {
   const dispatch = jest.fn();
   render(
     <Dict
       dispatch={dispatch}
       language="en-US"
       loading={false}
-      shenyuDict={{ shenyuDictList: [record], total: 30 }}
+      shenyuDict={{ shenyuDictList: records, total: 30 }}
     />,
   );
   return dispatch;
@@ -235,5 +241,105 @@ it("batch toggles only selected IDs and reloads the first filtered page once", (
   );
   dispatch.mockClear();
   act(() => action.callback());
+  expect(dispatch).not.toHaveBeenCalled();
+});
+
+it.each([
+  "SHENYU.DIC.INPUTTYPE",
+  "SHENYU.DIC.INPUTCODE",
+  "SHENYU.DIC.INPUTNAME",
+])("clears checked dictionary rows when %s changes", (placeholder) => {
+  const dispatch = setup();
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  expect(screen.getAllByRole("checkbox")[1].checked).toBe(true);
+
+  fireEvent.change(screen.getByPlaceholderText(placeholder), {
+    target: { value: "different" },
+  });
+
+  expect(screen.getAllByRole("checkbox")[1].checked).toBe(false);
+  dispatch.mockClear();
+  fireEvent.click(screen.getByText("SHENYU.PLUGIN.BATCH"));
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).not.toHaveBeenCalled();
+});
+
+it("does not apply a delayed batch status change after the filter changes", () => {
+  const dispatch = setup();
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByText("SHENYU.PLUGIN.BATCH"));
+  const detail = dispatch.mock.calls.at(-1)[0];
+  expect(detail.type).toBe("shenyuDict/fetchItem");
+
+  const filter = screen.getByPlaceholderText("SHENYU.DIC.INPUTTYPE");
+  fireEvent.change(filter, { target: { value: "different" } });
+  fireEvent.change(filter, { target: { value: "" } });
+  dispatch.mockClear();
+  act(() => detail.callback(record));
+
+  expect(dispatch).not.toHaveBeenCalled();
+});
+
+it("keeps checked dictionary rows when paging within the same filters", () => {
+  const dispatch = setup();
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByLabelText("Next"));
+
+  expect(screen.getAllByRole("checkbox")[1].checked).toBe(true);
+  expect(dispatch.mock.calls.at(-1)[0].payload).toEqual(
+    expect.objectContaining({ currentPage: 2 }),
+  );
+});
+
+it("cannot retarget an open delete confirmation after filtering and reselecting", () => {
+  const dispatch = setup([record, secondRecord]);
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+
+  fireEvent.change(screen.getByPlaceholderText("SHENYU.DIC.INPUTTYPE"), {
+    target: { value: "different" },
+  });
+  fireEvent.click(screen.getAllByRole("checkbox")[2]);
+  dispatch.mockClear();
+  const oldConfirm = screen.queryByText("SHENYU.COMMON.SURE");
+  if (oldConfirm) fireEvent.click(oldConfirm);
+  expect(dispatch).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).toHaveBeenCalledWith(
+    expect.objectContaining({
+      type: "shenyuDict/delete",
+      payload: { list: ["row-2"] },
+    }),
+  );
+});
+
+it("cannot use an open delete confirmation after changing selection within one filter", () => {
+  const dispatch = setup([record, secondRecord]);
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+  fireEvent.click(screen.getAllByRole("checkbox")[2]);
+  fireEvent.click(screen.getAllByRole("checkbox")[2]);
+  dispatch.mockClear();
+
+  const oldConfirm = screen.queryByText("SHENYU.COMMON.SURE");
+  if (oldConfirm) fireEvent.click(oldConfirm);
+  expect(dispatch).not.toHaveBeenCalled();
+});
+
+it("dismisses the delete confirmation when clicking outside without changing the selection", () => {
+  const dispatch = setup();
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+  expect(screen.getByText("SHENYU.COMMON.SURE")).toBeTruthy();
+  dispatch.mockClear();
+
+  fireEvent.mouseDown(document.body);
+  fireEvent.mouseUp(document.body);
+  fireEvent.click(document.body);
+  expect(screen.queryByText("SHENYU.COMMON.SURE")).toBeNull();
+  expect(screen.getAllByRole("checkbox")[1].checked).toBe(true);
   expect(dispatch).not.toHaveBeenCalled();
 });

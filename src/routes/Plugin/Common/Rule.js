@@ -17,9 +17,7 @@
 
 import React, { Component } from "react";
 import Button from "@douyinfe/semi-ui/lib/es/button";
-import Col from "@douyinfe/semi-ui/lib/es/grid/col";
 import DatePicker from "@douyinfe/semi-ui/lib/es/datePicker";
-import Row from "@douyinfe/semi-ui/lib/es/grid/row";
 import TimePicker from "@douyinfe/semi-ui/lib/es/timePicker";
 import { connect } from "react-redux";
 import Form from "../../../components/ui/Form";
@@ -38,7 +36,7 @@ import {
   conditionErrorsFor,
   ConditionErrors,
 } from "./MatchingConditionChoices";
-import styles from "../index.module.less";
+import styles from "./Editor.module.less";
 import { getIntlContent } from "../../../utils/IntlUtils";
 import CommonRuleHandle from "./CommonRuleHandle";
 import ComposeRuleHandle from "./ComposeRuleHandle";
@@ -442,22 +440,6 @@ class AddModal extends Component {
     }
 
     const { getFieldDecorator } = form;
-    const formItemLayout = {
-      labelCol: {
-        sm: { span: 4 },
-      },
-      wrapperCol: {
-        sm: { span: 20 },
-      },
-    };
-    const formCheckLayout = {
-      labelCol: {
-        sm: { span: 18 },
-      },
-      wrapperCol: {
-        sm: { span: 4 },
-      },
-    };
     return (
       <Modal
         width={1000}
@@ -470,10 +452,9 @@ class AddModal extends Component {
         onOk={this.handleSubmit}
         onCancel={onCancel}
       >
-        <Form onSubmit={this.handleSubmit} className="login-form">
+        <Form onSubmit={this.handleSubmit} layout="vertical">
           <FormItem
             label={getIntlContent("SHENYU.PLUGIN.SELECTOR.LIST.COLUMN.NAME")}
-            {...formItemLayout}
           >
             {getFieldDecorator("name", {
               rules: [
@@ -513,7 +494,6 @@ class AddModal extends Component {
           <FormItem
             label={getIntlContent("SHENYU.COMMON.MATCHTYPE")}
             help={getIntlContent("SHENYU.CONDITION.MODE_HELP")}
-            {...formItemLayout}
           >
             {getFieldDecorator("matchMode", {
               rules: [
@@ -536,97 +516,85 @@ class AddModal extends Component {
               </Select>,
             )}
           </FormItem>
-          <div className={styles.condition}>
-            <FormItem
-              label={getIntlContent("SHENYU.COMMON.CONDITION")}
-              required
-              {...formItemLayout}
+          <FormItem label={getIntlContent("SHENYU.COMMON.CONDITION")} required>
+            <MatchingConditionCatalog
+              namespaceId={this.props.currentNamespaceId}
             >
-              <MatchingConditionCatalog
-                namespaceId={this.props.currentNamespaceId}
-              >
-                {ruleConditions.map((item, index) => {
-                  return (
-                    <Row key={index} gutter={8}>
-                      <Col span={5}>
-                        <ConditionSourceSelect
-                          condition={item}
-                          dictionary={paramTypeDics}
-                          onChange={(value, descriptor) =>
-                            this.conditionChange(
-                              index,
-                              "paramType",
-                              value,
-                              descriptor,
-                            )
-                          }
-                        />
-                      </Col>
-                      <ConditionNameField
+              {ruleConditions.map((item, index) => {
+                return (
+                  <div key={index} className={styles["condition-row"]}>
+                    <div>
+                      <ConditionSourceSelect
                         condition={item}
-                        onChange={(value) =>
-                          this.conditionChange(index, "paramName", value)
+                        dictionary={paramTypeDics}
+                        onChange={(value, descriptor) =>
+                          this.conditionChange(
+                            index,
+                            "paramType",
+                            value,
+                            descriptor,
+                          )
                         }
                       />
-                      <Col span={4}>
-                        <ConditionOperatorSelect
-                          source={item.paramType}
-                          value={item.operator}
-                          dictionary={operatorDics}
-                          onChange={(value) =>
-                            this.conditionChange(index, "operator", value)
-                          }
-                        />
-                      </Col>
-                      <Col
-                        span={7}
-                        style={{
-                          display:
-                            item.operator === "isBlank" ? "none" : "block",
+                    </div>
+                    <ConditionNameField
+                      condition={item}
+                      onChange={(value) =>
+                        this.conditionChange(index, "paramName", value)
+                      }
+                    />
+                    <div>
+                      <ConditionOperatorSelect
+                        source={item.paramType}
+                        value={item.operator}
+                        dictionary={operatorDics}
+                        onChange={(value) =>
+                          this.conditionChange(index, "operator", value)
+                        }
+                      />
+                    </div>
+                    <div
+                      className={styles["condition-value"]}
+                      style={{
+                        display: item.operator === "isBlank" ? "none" : "block",
+                      }}
+                    >
+                      {this.getParamValueInput(item, index)}
+                    </div>
+                    <div className={styles["remove-condition"]}>
+                      <Button
+                        type="danger"
+                        htmlType="button"
+                        onClick={() => {
+                          this.handleDelete(index);
                         }}
                       >
-                        {this.getParamValueInput(item, index)}
-                      </Col>
-                      <Col span={4}>
-                        <Button
-                          type="danger"
-                          htmlType="button"
-                          onClick={() => {
-                            this.handleDelete(index);
-                          }}
-                        >
-                          {getIntlContent("SHENYU.COMMON.DELETE.NAME")}
-                        </Button>
-                      </Col>
-                      {this.state.conditionErrors?.has(item) && (
-                        <Col span={24}>
-                          <ConditionErrors
-                            errors={this.state.conditionErrors.get(item)}
-                          />
-                        </Col>
-                      )}
-                    </Row>
-                  );
-                })}
-              </MatchingConditionCatalog>
-            </FormItem>
-            <FormItem label={" "} colon={false} {...formItemLayout}>
-              <Button
-                className={styles.addButton}
-                onClick={this.handleAdd}
-                type="primary"
-              >
-                {getIntlContent("SHENYU.COMMON.ADD")}{" "}
-                {getIntlContent("SHENYU.COMMON.CONDITION")}
+                        {getIntlContent("SHENYU.COMMON.DELETE.NAME")}
+                      </Button>
+                    </div>
+                    {this.state.conditionErrors?.has(item) && (
+                      <div className={styles["condition-errors"]}>
+                        <ConditionErrors
+                          errors={this.state.conditionErrors.get(item)}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </MatchingConditionCatalog>
+            <div className={styles.actions}>
+              <Button htmlType="button" onClick={this.handleAdd} type="primary">
+                {getIntlContent("SHENYU.RULE.ADD_CONDITION")}
               </Button>
               <Button
-                style={{ marginLeft: 8 }}
+                htmlType="button"
                 onClick={() => this.setState({ importVisible: true })}
               >
-                Import from request
+                {getIntlContent("SHENYU.RULE.IMPORT_REQUEST")}
               </Button>
-            </FormItem>
-          </div>
+            </div>
+          </FormItem>
           <ImportConditionsModal
             visible={this.state.importVisible}
             onCancel={() => this.setState({ importVisible: false })}
@@ -664,7 +632,6 @@ class AddModal extends Component {
           <FormItem
             label={getIntlContent("SHENYU.SELECTOR.EXEORDER")}
             help={getIntlContent("SHENYU.CONDITION.PRIORITY_HELP")}
-            {...formItemLayout}
           >
             {getFieldDecorator("sort", {
               initialValue: sort,
@@ -685,42 +652,29 @@ class AddModal extends Component {
               />,
             )}
           </FormItem>
-          <FormItem label={" "} colon={false} {...formItemLayout}>
-            <div className={styles.layout}>
-              <FormItem
-                style={{ margin: "0 30px" }}
-                {...formCheckLayout}
-                label={getIntlContent("SHENYU.SELECTOR.PRINTLOG")}
-              >
-                {getFieldDecorator("logged", {
-                  initialValue: logged,
-                  valuePropName: "checked",
-                  rules: [{ required: true }],
-                })(<Switch />)}
-              </FormItem>
-              <FormItem
-                {...formCheckLayout}
-                label={getIntlContent("SHENYU.SELECTOR.WHETHEROPEN")}
-              >
-                {getFieldDecorator("enabled", {
-                  initialValue: enabled,
-                  valuePropName: "checked",
-                  rules: [{ required: true }],
-                })(<Switch />)}
-              </FormItem>
-              <FormItem
-                style={{ margin: "0 30px" }}
-                {...formCheckLayout}
-                label={getIntlContent("SHENYU.SELECTOR.MATCHRESTFUL")}
-              >
-                {getFieldDecorator("matchRestful", {
-                  initialValue: matchRestful,
-                  valuePropName: "checked",
-                  rules: [{ required: true }],
-                })(<Switch />)}
-              </FormItem>
-            </div>
-          </FormItem>
+          <div className={styles.switches}>
+            <FormItem label={getIntlContent("SHENYU.SELECTOR.PRINTLOG")}>
+              {getFieldDecorator("logged", {
+                initialValue: logged,
+                valuePropName: "checked",
+                rules: [{ required: true }],
+              })(<Switch />)}
+            </FormItem>
+            <FormItem label={getIntlContent("SHENYU.SELECTOR.WHETHEROPEN")}>
+              {getFieldDecorator("enabled", {
+                initialValue: enabled,
+                valuePropName: "checked",
+                rules: [{ required: true }],
+              })(<Switch />)}
+            </FormItem>
+            <FormItem label={getIntlContent("SHENYU.SELECTOR.MATCHRESTFUL")}>
+              {getFieldDecorator("matchRestful", {
+                initialValue: matchRestful,
+                valuePropName: "checked",
+                rules: [{ required: true }],
+              })(<Switch />)}
+            </FormItem>
+          </div>
         </Form>
       </Modal>
     );

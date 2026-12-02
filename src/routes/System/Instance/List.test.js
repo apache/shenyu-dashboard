@@ -153,6 +153,29 @@ it("updates chart data, resizes and disposes mounted charts", () => {
   fireEvent(window, new Event("resize"));
   charts.forEach((chart) => expect(chart.resize).toHaveBeenCalledTimes(1));
 });
+it("allows the instance history chart to show counts above four", () => {
+  const { charts, rerender, props } = setup();
+  rerender(
+    <Instance
+      {...props}
+      instance={{
+        ...props.instance,
+        lineData: [
+          { name: "online", data: [2, 6, 12] },
+          { name: "offline", data: [1, 1, 0] },
+        ],
+      }}
+    />,
+  );
+
+  const [option] = charts[1].setOption.mock.calls[0];
+  expect(option.series[0].data).toEqual([2, 6, 12]);
+  expect(option.yAxis.min).toBe(0);
+  expect(option.yAxis.minInterval).toBe(1);
+  expect(option.yAxis.max).toBeUndefined();
+  expect(option.yAxis.interval).toBeUndefined();
+});
+
 it("refreshes both list and charts and clears paging/selection on namespace change", () => {
   const { dispatch, rerender, props } = setup();
   fireEvent.click(

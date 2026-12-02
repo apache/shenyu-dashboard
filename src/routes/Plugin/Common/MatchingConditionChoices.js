@@ -22,7 +22,6 @@ import React, {
   useId,
   useState,
 } from "react";
-import Col from "@douyinfe/semi-ui/lib/es/grid/col";
 import Button from "@douyinfe/semi-ui/lib/es/button";
 import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
@@ -266,6 +265,7 @@ export function ConditionSourceSelect({ condition, dictionary, onChange }) {
   catalog.sources.forEach((source) => {
     const entry = options.find((option) => option.value === source.id);
     const label = getIntlContent(source.displayKey, entry?.label || source.id);
+    // The guided editor keeps client host in advanced choices and request domain in common choices.
     const group =
       source.runtimeRegistered &&
       source.status === "SUPPORTED" &&
@@ -368,7 +368,7 @@ export function ConditionNameField({ condition, onChange }) {
   const editable = !fixed || source?.runtimeRegistered === false;
   if (!editable && !needsPlaceholder) return null;
   return (
-    <Col span={4}>
+    <div>
       {editable && (
         <Input
           allowClear
@@ -382,7 +382,7 @@ export function ConditionNameField({ condition, onChange }) {
           {getIntlContent("SHENYU.CONDITION.USE_PLACEHOLDER")}
         </Button>
       )}
-    </Col>
+    </div>
   );
 }
 

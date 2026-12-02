@@ -62,7 +62,10 @@ three. Existing custom values remain visible when editing or copying a row.
 If a source change would replace a configured name or operator, the editor
 shows the change before applying it. When Admin enables strict condition
 validation, rejected writes display the returned field errors on the submitted
-rows, leaving the rest of the form available for editing. Admin requires a
+rows, leaving the rest of the form available for editing. The v1 Admin contract
+returns up to four diagnostics in the form `conditions[i].field=CODE` after
+`Matching condition validation failed: `. Other errors use the form-level warning.
+Admin requires a
 nonempty field name on the wire, including for sources that ignore the name.
 New fixed-source conditions use `/`. Previously saved names are preserved;
 a row with a missing placeholder can be repaired in the editor.

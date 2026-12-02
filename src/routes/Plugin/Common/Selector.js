@@ -46,6 +46,7 @@ import {
   conditionErrorsFor,
   ConditionErrors,
 } from "./MatchingConditionChoices";
+import editor from "./Editor.module.less";
 import styles from "../index.module.less";
 import { getIntlContent } from "../../../utils/IntlUtils";
 import SelectorCopy from "./SelectorCopy";
@@ -1035,10 +1036,7 @@ class AddModal extends Component {
     const { getFieldDecorator } = form;
     return (
       <>
-        <Item
-          label={getIntlContent("SHENYU.PLUGIN.SELECTOR.LIST.COLUMN.NAME")}
-          {...formItemLayout}
-        >
+        <Item label={getIntlContent("SHENYU.PLUGIN.SELECTOR.LIST.COLUMN.NAME")}>
           {getFieldDecorator("name", {
             rules: [
               {
@@ -1077,7 +1075,6 @@ class AddModal extends Component {
         <Item
           label={getIntlContent("SHENYU.COMMON.TYPE")}
           help={getIntlContent("SHENYU.CONDITION.SELECTOR_SCOPE_HELP")}
-          {...formItemLayout}
         >
           {getFieldDecorator("type", {
             rules: [
@@ -1110,7 +1107,6 @@ class AddModal extends Component {
             <Item
               label={getIntlContent("SHENYU.COMMON.MATCHTYPE")}
               help={getIntlContent("SHENYU.CONDITION.MODE_HELP")}
-              {...formItemLayout}
             >
               {getFieldDecorator("matchMode", {
                 rules: [
@@ -1133,100 +1129,93 @@ class AddModal extends Component {
                 </Select>,
               )}
             </Item>
-            <div className={styles.condition}>
-              <Item
-                label={getIntlContent("SHENYU.COMMON.CONDITION")}
-                required
-                {...formItemLayout}
+            <Item label={getIntlContent("SHENYU.COMMON.CONDITION")} required>
+              <MatchingConditionCatalog
+                namespaceId={this.props.currentNamespaceId}
               >
-                <MatchingConditionCatalog
-                  namespaceId={this.props.currentNamespaceId}
-                >
-                  {selectorConditions.map((item, index) => {
-                    return (
-                      <Row key={index} gutter={8}>
-                        <Col span={5}>
-                          <ConditionSourceSelect
-                            condition={item}
-                            dictionary={paramTypeDics}
-                            onChange={(value, descriptor) =>
-                              this.conditionChange(
-                                index,
-                                "paramType",
-                                value,
-                                descriptor,
-                              )
-                            }
-                          />
-                        </Col>
-                        <ConditionNameField
+                {selectorConditions.map((item, index) => {
+                  return (
+                    <div key={index} className={editor["condition-row"]}>
+                      <div>
+                        <ConditionSourceSelect
                           condition={item}
-                          onChange={(value) =>
-                            this.conditionChange(index, "paramName", value)
+                          dictionary={paramTypeDics}
+                          onChange={(value, descriptor) =>
+                            this.conditionChange(
+                              index,
+                              "paramType",
+                              value,
+                              descriptor,
+                            )
                           }
                         />
-                        <Col span={4}>
-                          <ConditionOperatorSelect
-                            source={item.paramType}
-                            value={item.operator}
-                            dictionary={operatorDics}
-                            onChange={(value) =>
-                              this.conditionChange(index, "operator", value)
-                            }
-                          />
-                        </Col>
+                      </div>
+                      <ConditionNameField
+                        condition={item}
+                        onChange={(value) =>
+                          this.conditionChange(index, "paramName", value)
+                        }
+                      />
+                      <div>
+                        <ConditionOperatorSelect
+                          source={item.paramType}
+                          value={item.operator}
+                          dictionary={operatorDics}
+                          onChange={(value) =>
+                            this.conditionChange(index, "operator", value)
+                          }
+                        />
+                      </div>
 
-                        <Col
-                          span={7}
-                          style={{
-                            display:
-                              item.operator === "isBlank" ? "none" : "block",
+                      <div
+                        className={editor["condition-value"]}
+                        style={{
+                          display:
+                            item.operator === "isBlank" ? "none" : "block",
+                        }}
+                      >
+                        <Tooltip content={item.paramValue}>
+                          <div>{this.getParamValueInput(item, index)}</div>
+                        </Tooltip>
+                      </div>
+                      <div className={editor["remove-condition"]}>
+                        <Button
+                          htmlType="button"
+                          type="danger"
+                          onClick={() => {
+                            this.handleDelete(index);
                           }}
                         >
-                          <Tooltip content={item.paramValue}>
-                            <div>{this.getParamValueInput(item, index)}</div>
-                          </Tooltip>
-                        </Col>
-                        <Col span={4}>
-                          <Button
-                            type="danger"
-                            onClick={() => {
-                              this.handleDelete(index);
-                            }}
-                          >
-                            {getIntlContent("SHENYU.COMMON.DELETE.NAME")}
-                          </Button>
-                        </Col>
-                        {this.state.conditionErrors?.has(item) && (
-                          <Col span={24}>
-                            <ConditionErrors
-                              errors={this.state.conditionErrors.get(item)}
-                            />
-                          </Col>
-                        )}
-                      </Row>
-                    );
-                  })}
-                </MatchingConditionCatalog>
-              </Item>
-              <Item label={" "} colon={false} {...formItemLayout}>
+                          {getIntlContent("SHENYU.COMMON.DELETE.NAME")}
+                        </Button>
+                      </div>
+                      {this.state.conditionErrors?.has(item) && (
+                        <div className={editor["condition-errors"]}>
+                          <ConditionErrors
+                            errors={this.state.conditionErrors.get(item)}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </MatchingConditionCatalog>
+              <div className={editor.actions}>
                 <Button
-                  className={styles.addButton}
+                  htmlType="button"
                   onClick={this.handleAdd}
                   type="primary"
                 >
-                  {getIntlContent("SHENYU.COMMON.ADD")}{" "}
-                  {getIntlContent("SHENYU.COMMON.CONDITION")}
+                  {getIntlContent("SHENYU.RULE.ADD_CONDITION")}
                 </Button>
-              </Item>
-            </div>
+              </div>
+            </Item>
           </>
         )}
         {this.renderPluginHandler()}
         <Item
           label={getIntlContent("SHENYU.SELECTOR.EXEORDER")}
           help={getIntlContent("SHENYU.CONDITION.PRIORITY_HELP")}
-          {...formItemLayout}
         >
           {getFieldDecorator("sort", {
             initialValue: sort,
@@ -1247,53 +1236,39 @@ class AddModal extends Component {
             />,
           )}
         </Item>
-        <Item label={" "} colon={false} {...formItemLayout}>
-          <div className={styles.layout}>
-            <Item
-              {...formCheckLayout}
-              label={getIntlContent("SHENYU.SELECTOR.CONTINUE")}
-              help={getIntlContent("SHENYU.CONDITION.CONTINUE_HELP")}
-            >
-              {getFieldDecorator("continued", {
-                initialValue: continued,
-                valuePropName: "checked",
-                rules: [{ required: true }],
-              })(<Switch />)}
-            </Item>
-            <Item
-              style={{ margin: "0 30px" }}
-              {...formCheckLayout}
-              label={getIntlContent("SHENYU.SELECTOR.PRINTLOG")}
-            >
-              {getFieldDecorator("logged", {
-                initialValue: logged,
-                valuePropName: "checked",
-                rules: [{ required: true }],
-              })(<Switch />)}
-            </Item>
-            <Item
-              {...formCheckLayout}
-              label={getIntlContent("SHENYU.SELECTOR.WHETHEROPEN")}
-            >
-              {getFieldDecorator("enabled", {
-                initialValue: enabled,
-                valuePropName: "checked",
-                rules: [{ required: true }],
-              })(<Switch />)}
-            </Item>
-            <Item
-              style={{ margin: "0 30px" }}
-              {...formCheckLayout}
-              label={getIntlContent("SHENYU.SELECTOR.MATCHRESTFUL")}
-            >
-              {getFieldDecorator("matchRestful", {
-                initialValue: matchRestful,
-                valuePropName: "checked",
-                rules: [{ required: true }],
-              })(<Switch />)}
-            </Item>
-          </div>
-        </Item>
+        <div className={editor.switches}>
+          <Item
+            label={getIntlContent("SHENYU.SELECTOR.CONTINUE")}
+            help={getIntlContent("SHENYU.CONDITION.CONTINUE_HELP")}
+          >
+            {getFieldDecorator("continued", {
+              initialValue: continued,
+              valuePropName: "checked",
+              rules: [{ required: true }],
+            })(<Switch />)}
+          </Item>
+          <Item label={getIntlContent("SHENYU.SELECTOR.PRINTLOG")}>
+            {getFieldDecorator("logged", {
+              initialValue: logged,
+              valuePropName: "checked",
+              rules: [{ required: true }],
+            })(<Switch />)}
+          </Item>
+          <Item label={getIntlContent("SHENYU.SELECTOR.WHETHEROPEN")}>
+            {getFieldDecorator("enabled", {
+              initialValue: enabled,
+              valuePropName: "checked",
+              rules: [{ required: true }],
+            })(<Switch />)}
+          </Item>
+          <Item label={getIntlContent("SHENYU.SELECTOR.MATCHRESTFUL")}>
+            {getFieldDecorator("matchRestful", {
+              initialValue: matchRestful,
+              valuePropName: "checked",
+              rules: [{ required: true }],
+            })(<Switch />)}
+          </Item>
+        </div>
       </>
     );
   };
@@ -1606,7 +1581,7 @@ class AddModal extends Component {
         okButtonProps={{ disabled: this.state.editingUpstream }}
         onCancel={onCancel}
       >
-        <Form onSubmit={this.handleSubmit} className="login-form">
+        <Form onSubmit={this.handleSubmit} layout="vertical">
           {
             // divide, grpc, websocket plugin
             isDiscovery ? (
