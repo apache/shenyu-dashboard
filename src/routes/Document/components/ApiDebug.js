@@ -490,7 +490,10 @@ function ApiDebug() {
           "sandbox-params": response.headers.get("sandbox-params"),
           "sandbox-beforesign": response.headers.get("sandbox-beforesign"),
           "sandbox-sign": response.headers.get("sandbox-sign"),
-          body: type === "json" ? jsonData : textData,
+          body:
+            jsonData !== null && typeof jsonData === "object"
+              ? jsonData
+              : textData,
           bodyType: type,
         });
       })
