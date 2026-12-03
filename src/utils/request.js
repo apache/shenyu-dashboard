@@ -52,12 +52,12 @@ const notifySessionExpired = () =>
     description: getIntlContent("SHENYU.MESSAGE.SESSION.RELOGIN"),
   });
 
-function checkStatus(response) {
+function checkStatus(response, optional) {
   if (response.status >= 200 && response.status < 300) {
     return response;
   }
   const errortext = getCodeMessage(response.status) || response.statusText;
-  if (response.status !== 401) {
+  if (response.status !== 401 && !(optional && response.status === 404)) {
     notification.error({
       message: `${getIntlContent("SHENYU.REQUEST.ERROR")} ${response.status}`,
       description: errortext,
@@ -99,8 +99,7 @@ export const handleUnauthorized = () => {
  *                            HTTP, authentication, network, or JSON errors.
  */
 export default function request(url, options) {
-  const defaultOptions = {};
-  const newOptions = { ...defaultOptions, ...options };
+  const { optional, ...newOptions } = options || {};
   if (
     newOptions.method === "POST" ||
     newOptions.method === "PUT" ||
@@ -133,7 +132,7 @@ export default function request(url, options) {
   }
 
   return fetch(url, newOptions)
-    .then(checkStatus)
+    .then((response) => checkStatus(response, optional))
     .then((response) => {
       if (response.status === 204) {
         return null;

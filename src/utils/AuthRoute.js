@@ -17,11 +17,12 @@
 
 import React, { Component } from "react";
 import { connect } from "react-redux";
-import Spin from "@douyinfe/semi-ui/lib/es/spin";
+import PageLoading from "../components/ui/PageLoading";
 import { Redirect, Route } from "../runtime/router";
 import { filterTree } from "./utils";
 import { getIntlContent } from "./IntlUtils";
 import { getMenuData } from "../common/menu";
+import { getLocale } from "./localePreference";
 
 // not check route url
 const notCheckRouteUrl = ["/", "/home"];
@@ -119,7 +120,7 @@ export function getAuthMenus(plugins, menuTree, permissions, beginCache) {
     authMenusCacheSource = { plugins, menuTree, permissionMenu };
   }
   if (beginCache && authMenusCache && Object.keys(authMenusCache).length > 0) {
-    let locale = window.sessionStorage.getItem("locale");
+    let locale = getLocale();
     let authCacheMenus = authMenusCache[locale];
     if (authCacheMenus && authCacheMenus.length > 0) {
       return authCacheMenus;
@@ -221,7 +222,7 @@ export function getAuthMenus(plugins, menuTree, permissions, beginCache) {
   }
 
   if (beginCache) {
-    let locale = window.sessionStorage.getItem("locale");
+    let locale = getLocale();
     authMenusCache[locale] = authMenus;
   }
 
@@ -339,12 +340,7 @@ export default class AuthRoute extends Component {
       return <Redirect to={redirectPath} />;
     }
     if (loading) {
-      return (
-        <Spin
-          tip="Loading..."
-          style={{ position: "relative", left: "50%", top: "50%" }}
-        />
-      );
+      return <PageLoading />;
     } else {
       let paths = path;
       if (paths.indexOf("/:") > -1) {

@@ -36,6 +36,17 @@ import Select from "../../../components/ui/Select";
 import Form from "../../../components/ui/Form";
 import Modal from "../../../components/ui/Modal";
 import { message } from "../../../components/ui/feedback";
+import {
+  MatchingConditionCatalog,
+  ConditionSourceSelect,
+  ConditionNameField,
+  ConditionTextValue,
+  ConditionOperatorSelect,
+  changeCondition,
+  conditionErrorsFor,
+  ConditionErrors,
+} from "./MatchingConditionChoices";
+import editor from "./Editor.module.less";
 import styles from "../index.module.less";
 import { getIntlContent } from "../../../utils/IntlUtils";
 import SelectorCopy from "./SelectorCopy";
@@ -74,6 +85,7 @@ let id = 0;
 @connect(({ pluginHandle, global, shenyuDict, discovery }) => ({
   pluginHandle,
   platform: global.platform,
+  currentNamespaceId: global.currentNamespaceId,
   shenyuDict,
   discovery,
 }))
@@ -189,12 +201,7 @@ class AddModal extends Component {
       paramName: "/",
       paramValue: "",
     });
-    this.setState({ selectorConditions }, () => {
-      let len = selectorConditions.length || 0;
-      let key = `paramTypeValueEn${len - 1}`;
-
-      this.setState({ [key]: true });
-    });
+    this.setState({ selectorConditions });
   };
 
   handleDelete = (index) => {
@@ -245,8 +252,7 @@ class AddModal extends Component {
 
   submitForm = (e) => {
     e.preventDefault();
-    const { form, handleOk, multiSelectorHandle, pluginId, isDiscovery } =
-      this.props;
+    const { form, multiSelectorHandle, pluginId, isDiscovery } = this.props;
     const {
       selectorConditions,
       selectValue,
@@ -297,7 +303,7 @@ class AddModal extends Component {
             }
             handler = JSON.stringify(handler);
 
-            handleOk({
+            this.save({
               ...values,
               sort: Number(values.sort),
               selectorConditions,
@@ -308,7 +314,7 @@ class AddModal extends Component {
             });
           } else {
             const handle = buildHandle(pluginHandleList, values, pluginId);
-            handleOk({
+            this.save({
               ...values,
               handle: multiSelectorHandle
                 ? JSON.stringify(handle)
@@ -322,46 +328,27 @@ class AddModal extends Component {
     });
   };
 
-  conditionChange = (index, name, value) => {
-    let { selectorConditions } = this.state;
-    selectorConditions[index][name] = value;
+  save = (payload) => {
+    const rows = payload.selectorConditions.slice();
+    this.submittedConditions = rows;
+    this.setState({ conditionErrors: null });
+    this.props.handleOk(payload, (errorMessage) => {
+      const errors = conditionErrorsFor(errorMessage, rows);
+      if (!errors.size) return false;
+      if (this.submittedConditions === rows)
+        this.setState({ conditionErrors: errors });
+      return true;
+    });
+  };
 
-    if (name === "paramType") {
-      let key = `paramTypeValueEn${index}`;
-      if (
-        value === "uri" ||
-        value === "host" ||
-        value === "ip" ||
-        value === "req_method" ||
-        value === "domain"
-      ) {
-        this.setState({ [key]: true });
-        selectorConditions[index].paramName = "/";
-      } else {
-        this.setState({ [key]: false });
-      }
-      if (value === "post") {
-        selectorConditions[index].paramName = "filedName";
-      }
-      if (value === "query") {
-        selectorConditions[index].paramName = "paramName";
-      }
-      if (value === "header") {
-        selectorConditions[index].paramName = "headerName";
-      }
-      if (value === "cookie") {
-        selectorConditions[index].paramName = "cookieName";
-      }
-      if (value === "uri") {
-        selectorConditions[index].operator = "pathPattern";
-      } else if (value === "req_method") {
-        selectorConditions[index].operator = "=";
-      } else {
-        selectorConditions[index].operator = "";
-      }
-    }
-
-    this.setState({ selectorConditions });
+  conditionChange = (index, name, value, descriptor) => {
+    this.setState((state) => ({
+      selectorConditions: state.selectorConditions.map((condition, position) =>
+        position === index
+          ? changeCondition(condition, name, value, descriptor)
+          : condition,
+      ),
+    }));
   };
 
   checkConditions = (selectorConditions) => {
@@ -378,15 +365,10 @@ class AddModal extends Component {
           message.error(`Line ${index + 1} condition is incomplete`);
           result = false;
         }
-        if (paramType === "uri" || paramType === "host" || paramType === "ip") {
-          // aaa
-        } else {
-          // eslint-disable-next-line no-lonely-if
-          if (!paramName) {
-            message.destroy();
-            message.error(`Line ${index + 1} condition is incomplete`);
-            result = false;
-          }
+        if (!paramName?.trim()) {
+          message.destroy();
+          message.error(`Line ${index + 1} condition is incomplete`);
+          result = false;
         }
       });
     } else {
@@ -406,23 +388,9 @@ class AddModal extends Component {
         paramValue: "",
       },
     ];
-    selectorConditions.forEach((item, index) => {
-      const { paramType } = item;
-      let key = `paramTypeValueEn${index}`;
-      if (
-        paramType === "uri" ||
-        paramType === "host" ||
-        paramType === "ip" ||
-        paramType === "req_method" ||
-        paramType === "domain"
-      ) {
-        this.state[key] = true;
-        selectorConditions[index].paramName = "/";
-      } else {
-        this.state[key] = false;
-      }
-    });
-    this.state.selectorConditions = selectorConditions;
+    this.state.selectorConditions = selectorConditions.map((condition) => ({
+      ...condition,
+    }));
   };
 
   initDics = () => {
@@ -996,69 +964,6 @@ class AddModal extends Component {
     this.setState({ selectedDiscoveryValue: value, importedDiscoveryId: "" });
   };
 
-  renderOperatorOptions = (operators, paramType) => {
-    if (operators && operators instanceof Array) {
-      let operatorsFil = operators.map((operate) => {
-        return (
-          <Option key={operate.dictValue} value={operate.dictValue}>
-            {operate.dictName}
-          </Option>
-        );
-      });
-      if (paramType !== "uri") {
-        operatorsFil = operatorsFil.filter((operate) => {
-          return operate.key !== "pathPattern" ? operate : "";
-        });
-      }
-      if (
-        paramType !== "post" &&
-        paramType !== "query" &&
-        paramType !== "header" &&
-        paramType !== "cookie"
-      ) {
-        operatorsFil = operatorsFil.filter((operate) => {
-          return operate.key !== "isBlank" ? operate : "";
-        });
-      }
-      if (
-        paramType === "uri" ||
-        paramType === "host" ||
-        paramType === "ip" ||
-        paramType === "cookie" ||
-        paramType === "domain"
-      ) {
-        operatorsFil = operatorsFil.filter((operate) => {
-          return operate.key !== "TimeBefore" && operate.key !== "TimeAfter"
-            ? operate
-            : "";
-        });
-      }
-      if (paramType === "req_method") {
-        operatorsFil = operatorsFil.filter((operate) => {
-          return operate.key === "=" ? operate : "";
-        });
-      }
-      return operatorsFil;
-    }
-
-    return "";
-  };
-
-  renderParamTypeOptions = (paramTypes = []) => {
-    if (paramTypes && paramTypes instanceof Array) {
-      return paramTypes.map((typeItem) => {
-        const { dictValue, dictName } = typeItem;
-        return (
-          <Option key={dictValue} value={dictValue}>
-            {dictName}
-          </Option>
-        );
-      });
-    }
-
-    return "";
-  };
-
   getParamValueInput = (item, index) => {
     if (item.operator === "TimeBefore" || item.operator === "TimeAfter") {
       const today = new Date();
@@ -1095,12 +1000,9 @@ class AddModal extends Component {
       );
     } else {
       return (
-        <Input
-          allowClear
-          onChange={(e) => {
-            this.conditionChange(index, "paramValue", e.target.value);
-          }}
-          value={item.paramValue}
+        <ConditionTextValue
+          condition={item}
+          onChange={(value) => this.conditionChange(index, "paramValue", value)}
         />
       );
     }
@@ -1134,10 +1036,7 @@ class AddModal extends Component {
     const { getFieldDecorator } = form;
     return (
       <>
-        <Item
-          label={getIntlContent("SHENYU.PLUGIN.SELECTOR.LIST.COLUMN.NAME")}
-          {...formItemLayout}
-        >
+        <Item label={getIntlContent("SHENYU.PLUGIN.SELECTOR.LIST.COLUMN.NAME")}>
           {getFieldDecorator("name", {
             rules: [
               {
@@ -1173,7 +1072,10 @@ class AddModal extends Component {
             this.setState({ visible: false });
           }}
         />
-        <Item label={getIntlContent("SHENYU.COMMON.TYPE")} {...formItemLayout}>
+        <Item
+          label={getIntlContent("SHENYU.COMMON.TYPE")}
+          help={getIntlContent("SHENYU.CONDITION.SELECTOR_SCOPE_HELP")}
+        >
           {getFieldDecorator("type", {
             rules: [
               {
@@ -1204,7 +1106,7 @@ class AddModal extends Component {
           <>
             <Item
               label={getIntlContent("SHENYU.COMMON.MATCHTYPE")}
-              {...formItemLayout}
+              help={getIntlContent("SHENYU.CONDITION.MODE_HELP")}
             >
               {getFieldDecorator("matchMode", {
                 rules: [
@@ -1227,61 +1129,46 @@ class AddModal extends Component {
                 </Select>,
               )}
             </Item>
-            <div className={styles.condition}>
-              <Item
-                label={getIntlContent("SHENYU.COMMON.CONDITION")}
-                required
-                {...formItemLayout}
+            <Item label={getIntlContent("SHENYU.COMMON.CONDITION")} required>
+              <MatchingConditionCatalog
+                namespaceId={this.props.currentNamespaceId}
               >
                 {selectorConditions.map((item, index) => {
                   return (
-                    <Row key={index} gutter={8}>
-                      <Col span={5}>
-                        <Select
-                          onChange={(value) => {
-                            this.conditionChange(index, "paramType", value);
-                          }}
-                          value={item.paramType}
-                        >
-                          {this.renderParamTypeOptions(paramTypeDics)}
-                        </Select>
-                      </Col>
-                      <Col
-                        span={4}
-                        style={{
-                          display: this.state[`paramTypeValueEn${index}`]
-                            ? "none"
-                            : "block",
-                        }}
-                      >
-                        <Input
-                          allowClear
-                          onChange={(e) => {
+                    <div key={index} className={editor["condition-row"]}>
+                      <div>
+                        <ConditionSourceSelect
+                          condition={item}
+                          dictionary={paramTypeDics}
+                          onChange={(value, descriptor) =>
                             this.conditionChange(
                               index,
-                              "paramName",
-                              e.target.value,
-                            );
-                          }}
-                          placeholder={item.paramName}
+                              "paramType",
+                              value,
+                              descriptor,
+                            )
+                          }
                         />
-                      </Col>
-                      <Col span={4}>
-                        <Select
-                          onChange={(value) => {
-                            this.conditionChange(index, "operator", value);
-                          }}
+                      </div>
+                      <ConditionNameField
+                        condition={item}
+                        onChange={(value) =>
+                          this.conditionChange(index, "paramName", value)
+                        }
+                      />
+                      <div>
+                        <ConditionOperatorSelect
+                          source={item.paramType}
                           value={item.operator}
-                        >
-                          {this.renderOperatorOptions(
-                            operatorDics,
-                            item.paramType,
-                          )}
-                        </Select>
-                      </Col>
+                          dictionary={operatorDics}
+                          onChange={(value) =>
+                            this.conditionChange(index, "operator", value)
+                          }
+                        />
+                      </div>
 
-                      <Col
-                        span={7}
+                      <div
+                        className={editor["condition-value"]}
                         style={{
                           display:
                             item.operator === "isBlank" ? "none" : "block",
@@ -1290,9 +1177,10 @@ class AddModal extends Component {
                         <Tooltip content={item.paramValue}>
                           <div>{this.getParamValueInput(item, index)}</div>
                         </Tooltip>
-                      </Col>
-                      <Col span={4}>
+                      </div>
+                      <div className={editor["remove-condition"]}>
                         <Button
+                          htmlType="button"
                           type="danger"
                           onClick={() => {
                             this.handleDelete(index);
@@ -1300,28 +1188,34 @@ class AddModal extends Component {
                         >
                           {getIntlContent("SHENYU.COMMON.DELETE.NAME")}
                         </Button>
-                      </Col>
-                    </Row>
+                      </div>
+                      {this.state.conditionErrors?.has(item) && (
+                        <div className={editor["condition-errors"]}>
+                          <ConditionErrors
+                            errors={this.state.conditionErrors.get(item)}
+                          />
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
-              </Item>
-              <Item label={" "} colon={false} {...formItemLayout}>
+              </MatchingConditionCatalog>
+              <div className={editor.actions}>
                 <Button
-                  className={styles.addButton}
+                  htmlType="button"
                   onClick={this.handleAdd}
                   type="primary"
                 >
-                  {getIntlContent("SHENYU.COMMON.ADD")}{" "}
-                  {getIntlContent("SHENYU.COMMON.CONDITION")}
+                  {getIntlContent("SHENYU.RULE.ADD_CONDITION")}
                 </Button>
-              </Item>
-            </div>
+              </div>
+            </Item>
           </>
         )}
         {this.renderPluginHandler()}
         <Item
           label={getIntlContent("SHENYU.SELECTOR.EXEORDER")}
-          {...formItemLayout}
+          help={getIntlContent("SHENYU.CONDITION.PRIORITY_HELP")}
         >
           {getFieldDecorator("sort", {
             initialValue: sort,
@@ -1342,52 +1236,39 @@ class AddModal extends Component {
             />,
           )}
         </Item>
-        <Item label={" "} colon={false} {...formItemLayout}>
-          <div className={styles.layout}>
-            <Item
-              {...formCheckLayout}
-              label={getIntlContent("SHENYU.SELECTOR.CONTINUE")}
-            >
-              {getFieldDecorator("continued", {
-                initialValue: continued,
-                valuePropName: "checked",
-                rules: [{ required: true }],
-              })(<Switch />)}
-            </Item>
-            <Item
-              style={{ margin: "0 30px" }}
-              {...formCheckLayout}
-              label={getIntlContent("SHENYU.SELECTOR.PRINTLOG")}
-            >
-              {getFieldDecorator("logged", {
-                initialValue: logged,
-                valuePropName: "checked",
-                rules: [{ required: true }],
-              })(<Switch />)}
-            </Item>
-            <Item
-              {...formCheckLayout}
-              label={getIntlContent("SHENYU.SELECTOR.WHETHEROPEN")}
-            >
-              {getFieldDecorator("enabled", {
-                initialValue: enabled,
-                valuePropName: "checked",
-                rules: [{ required: true }],
-              })(<Switch />)}
-            </Item>
-            <Item
-              style={{ margin: "0 30px" }}
-              {...formCheckLayout}
-              label={getIntlContent("SHENYU.SELECTOR.MATCHRESTFUL")}
-            >
-              {getFieldDecorator("matchRestful", {
-                initialValue: matchRestful,
-                valuePropName: "checked",
-                rules: [{ required: true }],
-              })(<Switch />)}
-            </Item>
-          </div>
-        </Item>
+        <div className={editor.switches}>
+          <Item
+            label={getIntlContent("SHENYU.SELECTOR.CONTINUE")}
+            help={getIntlContent("SHENYU.CONDITION.CONTINUE_HELP")}
+          >
+            {getFieldDecorator("continued", {
+              initialValue: continued,
+              valuePropName: "checked",
+              rules: [{ required: true }],
+            })(<Switch />)}
+          </Item>
+          <Item label={getIntlContent("SHENYU.SELECTOR.PRINTLOG")}>
+            {getFieldDecorator("logged", {
+              initialValue: logged,
+              valuePropName: "checked",
+              rules: [{ required: true }],
+            })(<Switch />)}
+          </Item>
+          <Item label={getIntlContent("SHENYU.SELECTOR.WHETHEROPEN")}>
+            {getFieldDecorator("enabled", {
+              initialValue: enabled,
+              valuePropName: "checked",
+              rules: [{ required: true }],
+            })(<Switch />)}
+          </Item>
+          <Item label={getIntlContent("SHENYU.SELECTOR.MATCHRESTFUL")}>
+            {getFieldDecorator("matchRestful", {
+              initialValue: matchRestful,
+              valuePropName: "checked",
+              rules: [{ required: true }],
+            })(<Switch />)}
+          </Item>
+        </div>
       </>
     );
   };
@@ -1700,7 +1581,7 @@ class AddModal extends Component {
         okButtonProps={{ disabled: this.state.editingUpstream }}
         onCancel={onCancel}
       >
-        <Form onSubmit={this.handleSubmit} className="login-form">
+        <Form onSubmit={this.handleSubmit} layout="vertical">
           {
             // divide, grpc, websocket plugin
             isDiscovery ? (

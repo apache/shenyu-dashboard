@@ -80,7 +80,7 @@ it("uses the browser's Chinese locale when no locale is stored", () => {
   const container = document.createElement("div");
   container.id = "root";
   document.body.appendChild(container);
-  window.sessionStorage.removeItem("locale");
+  window.localStorage.removeItem("shenyu-dashboard.locale");
   Object.defineProperty(window.navigator, "language", {
     value: "zh-CN",
     configurable: true,
@@ -93,9 +93,35 @@ it("uses the browser's Chinese locale when no locale is stored", () => {
       const { initIntl } = require("./utils/IntlUtils");
       expect(initIntl).toHaveBeenCalledWith("zh-CN");
     });
+    // The browser language is followed, not stored.
+    expect(window.localStorage.getItem("shenyu-dashboard.locale")).toBeNull();
   } finally {
     delete window.navigator.language;
-    window.sessionStorage.removeItem("locale");
+    window.localStorage.removeItem("shenyu-dashboard.locale");
+    container.remove();
+  }
+});
+
+it("keeps the stored locale choice over the browser language", () => {
+  const container = document.createElement("div");
+  container.id = "root";
+  document.body.appendChild(container);
+  window.localStorage.setItem("shenyu-dashboard.locale", "en-US");
+  Object.defineProperty(window.navigator, "language", {
+    value: "zh-CN",
+    configurable: true,
+  });
+  try {
+    jest.isolateModules(() => {
+      // eslint-disable-next-line global-require
+      require("./index");
+      // eslint-disable-next-line global-require
+      const { initIntl } = require("./utils/IntlUtils");
+      expect(initIntl).toHaveBeenCalledWith("en-US");
+    });
+  } finally {
+    delete window.navigator.language;
+    window.localStorage.removeItem("shenyu-dashboard.locale");
     container.remove();
   }
 });

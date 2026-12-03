@@ -119,7 +119,7 @@ export default {
         const selectorId = json.data;
         callback(selectorId);
         yield put({ type: "reload", fetchValue });
-      } else {
+      } else if (!params.onConditionError?.(json.message)) {
         message.warn(json.message);
       }
     },
@@ -131,7 +131,7 @@ export default {
         message.success(getIntlContent("SHENYU.COMMON.RESPONSE.ADD.SUCCESS"));
         callback();
         yield put({ type: "reloadRule", fetchValue });
-      } else {
+      } else if (!params.onConditionError?.(json.message)) {
         message.warn(json.message);
       }
     },
@@ -145,13 +145,14 @@ export default {
       }
     },
     *deleteSelector(params, { call, put }) {
-      const { payload, fetchValue } = params;
+      const { payload, fetchValue, callback } = params;
       const { list, namespaceId } = payload;
       const json = yield call(deleteSelector, { list, namespaceId });
       if (json.code === 200) {
         message.success(
           getIntlContent("SHENYU.COMMON.RESPONSE.DELETE.SUCCESS"),
         );
+        callback?.();
         yield put({
           type: "saveRule",
           payload: {
@@ -173,7 +174,7 @@ export default {
         );
         callback();
         yield put({ type: "reload", fetchValue });
-      } else {
+      } else if (!params.onConditionError?.(json.message)) {
         message.warn(json.message);
       }
     },
@@ -223,7 +224,7 @@ export default {
         );
         callback();
         yield put({ type: "reloadRule", fetchValue });
-      } else {
+      } else if (!params.onConditionError?.(json.message)) {
         message.warn(json.message);
       }
     },

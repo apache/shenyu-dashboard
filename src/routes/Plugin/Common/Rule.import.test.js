@@ -78,35 +78,35 @@ it("replaces the untouched condition and submits the reviewed request fields", (
 
   expect(component.state.importVisible).toBe(false);
   expect(component.state.ruleConditions).toEqual(conditions);
-  expect(component.state.paramTypeValueEn0).toBe(true);
-  expect(component.state.paramTypeValueEn1).toBe(true);
-  expect(component.state.paramTypeValueEn2).toBe(false);
   component.handleSubmit({ preventDefault: jest.fn() });
 
-  expect(handleOk).toHaveBeenCalledWith({
-    name: "Imported rule",
-    matchMode: 0,
-    logged: false,
-    enabled: true,
-    matchRestful: false,
-    sort: 0,
-    handle: "{}",
-    ruleConditions: [
-      {
-        paramType: "uri",
-        operator: "=",
-        paramName: "/",
-        paramValue: "/orders/*",
-      },
-      {
-        paramType: "req_method",
-        operator: "=",
-        paramName: "/",
-        paramValue: "GET",
-      },
-      { paramType: "query", operator: "=", paramName: "id", paramValue: "1" },
-    ],
-  });
+  expect(handleOk).toHaveBeenCalledWith(
+    {
+      name: "Imported rule",
+      matchMode: 0,
+      logged: false,
+      enabled: true,
+      matchRestful: false,
+      sort: 0,
+      handle: "{}",
+      ruleConditions: [
+        {
+          paramType: "uri",
+          operator: "=",
+          paramName: "/",
+          paramValue: "/orders/*",
+        },
+        {
+          paramType: "req_method",
+          operator: "=",
+          paramName: "/",
+          paramValue: "GET",
+        },
+        { paramType: "query", operator: "=", paramName: "id", paramValue: "1" },
+      ],
+    },
+    expect.any(Function),
+  );
 });
 
 it("appends reviewed conditions without discarding an existing condition", () => {
@@ -120,8 +120,6 @@ it("appends reviewed conditions without discarding an existing condition", () =>
   const additions = sampleConditions();
   component.handleImportApply(additions);
   expect(component.state.ruleConditions).toEqual([existing, ...additions]);
-  expect(component.state.paramTypeValueEn0).toBe(false);
-  expect(component.state.paramTypeValueEn1).toBe(true);
 });
 
 it("keeps invalid-condition feedback on the shared dashboard feedback API", () => {

@@ -282,7 +282,7 @@ export default class Common extends Component {
             isAdd={true}
             discoveryConfig={discoveryConfig}
             isDiscovery={true}
-            handleOk={(selector) => {
+            handleOk={(selector, onConditionError) => {
               const {
                 name: selectorName,
                 listenerNode,
@@ -296,6 +296,7 @@ export default class Common extends Component {
               const upstreamsWithProps = this.getUpstreamsWithProps(upstreams);
               dispatch({
                 type: "common/addSelector",
+                onConditionError,
                 payload: {
                   pluginId,
                   ...selector,
@@ -340,9 +341,10 @@ export default class Common extends Component {
             pluginId={pluginId}
             multiSelectorHandle={multiSelectorHandle}
             isDiscovery={false}
-            handleOk={(selector) => {
+            handleOk={(selector, onConditionError) => {
               dispatch({
                 type: "common/addSelector",
+                onConditionError,
                 payload: {
                   pluginId,
                   ...selector,
@@ -396,9 +398,10 @@ export default class Common extends Component {
             pluginId={pluginId}
             pluginName={name}
             multiRuleHandle={multiRuleHandle}
-            handleOk={(rule) => {
+            handleOk={(rule, onConditionError) => {
               dispatch({
                 type: "common/addRule",
+                onConditionError,
                 payload: {
                   selectorId,
                   ...rule,
@@ -626,9 +629,10 @@ export default class Common extends Component {
                 discoveryUpstreams={updateArray}
                 isAdd={false}
                 isDiscovery={true}
-                handleOk={(values) => {
+                handleOk={(values, onConditionError) => {
                   dispatch({
                     type: "common/updateSelector",
+                    onConditionError,
                     payload: {
                       pluginId,
                       ...values,
@@ -693,9 +697,10 @@ export default class Common extends Component {
                 key={id}
                 multiSelectorHandle={multiSelectorHandle}
                 isDiscovery={false}
-                handleOk={(values) => {
+                handleOk={(values, onConditionError) => {
                   dispatch({
                     type: "common/updateSelector",
+                    onConditionError,
                     payload: {
                       pluginId,
                       ...values,
@@ -771,13 +776,6 @@ export default class Common extends Component {
   deleteSelector = (record) => {
     const { dispatch, plugins, currentNamespaceId } = this.props;
     const { selectorPage, selectorPageSize } = this.state;
-    // Clear local selected state if the deleted selector is currently selected to avoid stale selection after deletion
-    if (
-      Array.isArray(this.state.selectorSelectedRowKeys) &&
-      this.state.selectorSelectedRowKeys.includes(record.id)
-    ) {
-      this.setState({ selectorSelectedRowKeys: [] });
-    }
     let name = this.props.match.params ? this.props.match.params.id : "";
     const pluginId = this.getPluginId(plugins, name);
     dispatch({
@@ -792,6 +790,13 @@ export default class Common extends Component {
         currentPage: selectorPage,
         pageSize: selectorPageSize,
         namespaceId: currentNamespaceId,
+      },
+      callback: () => {
+        this.setState(({ selectorSelectedRowKeys }) => ({
+          selectorSelectedRowKeys: selectorSelectedRowKeys.filter(
+            (key) => key !== record.id,
+          ),
+        }));
       },
     });
   };
@@ -871,9 +876,10 @@ export default class Common extends Component {
               pluginId={pluginId}
               pluginName={name}
               multiRuleHandle={multiRuleHandle}
-              handleOk={(values) => {
+              handleOk={(values, onConditionError) => {
                 dispatch({
                   type: "common/updateRule",
+                  onConditionError,
                   payload: {
                     selectorId,
                     ...values,
