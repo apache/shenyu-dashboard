@@ -16,6 +16,7 @@
  */
 
 import React from "react";
+import ReactJson from "@microlink/react-json-view";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import fetch from "../../../utils/fetch";
 import {
@@ -41,7 +42,7 @@ jest.mock(
     ({ children }) =>
       children,
 );
-jest.mock("@microlink/react-json-view", () => () => <div />);
+jest.mock("@microlink/react-json-view", () => jest.fn(() => <div />));
 jest.mock("../../../utils/IntlUtils", () => ({
   getIntlContent: (key) => key,
 }));
@@ -171,9 +172,25 @@ it("renders a non-JSON response body as literal text instead of HTML", async () 
   expect(container.querySelector("#fake")).toBeNull();
 });
 
-it("renders primitive JSON responses as plain text", async () => {
+it.each([
+  "true",
+  "false",
+  "0",
+  "null",
+  '""',
+  '"true"',
+  '"<b>text</b>"',
+  "1e400",
+  "-1e400",
+  "9007199254740993",
+  "-0",
+  "1.2300",
+  '"\\u0061"',
+  " \nnull\t",
+  "",
+])("preserves a primitive or empty response body exactly: %s", async (body) => {
   fetch.mockResolvedValue({
-    text: async () => "true",
+    text: async () => body,
     headers: { get: () => null },
   });
   jest.spyOn(console, "error").mockImplementation(() => {});
@@ -184,11 +201,42 @@ it("renders primitive JSON responses as plain text", async () => {
     </ApiContext.Provider>,
   );
 
+  expect(container.querySelector("pre")).toBeNull();
   fireEvent.submit(container.querySelector("form"));
 
   await waitFor(() => expect(container.querySelector("pre")).not.toBeNull());
-  expect(container.querySelector("pre").textContent).toBe("true");
+  expect(container.querySelector("pre").textContent).toBe(body);
+  expect(container.querySelector("pre").children).toHaveLength(0);
 });
+
+it.each([
+  ['{"name":"sample"}', { name: "sample" }],
+  ['["sample",1]', ["sample", 1]],
+])(
+  "keeps the JSON viewer for objects and arrays: %s",
+  async (body, expected) => {
+    fetch.mockResolvedValue({
+      text: async () => body,
+      headers: { get: () => null },
+    });
+
+    const { container } = render(
+      <ApiContext.Provider value={contextValue}>
+        <ApiDebug />
+      </ApiContext.Provider>,
+    );
+
+    fireEvent.submit(container.querySelector("form"));
+
+    await waitFor(() =>
+      expect(ReactJson).toHaveBeenCalledWith(
+        expect.objectContaining({ src: expected, name: false }),
+        expect.anything(),
+      ),
+    );
+    expect(container.querySelector("pre")).toBeNull();
+  },
+);
 
 it("submits the saved mock url without re-picking an environment", async () => {
   const { container } = render(
