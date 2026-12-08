@@ -17,15 +17,50 @@
 
 import { runSaga } from "redux-saga";
 import * as effects from "redux-saga/effects";
+import { message } from "../components/ui/feedback";
+import {
+  addResource,
+  deleteResource,
+  findResource,
+  getAllResources,
+  getButtons,
+  getMenuTree,
+  updateResource,
+} from "../services/api";
 import model from "./resource";
-import { getMenuTree } from "../services/api";
 
-jest.mock("../services/api", () => ({ getMenuTree: jest.fn() }));
-jest.mock("../components/ui/feedback", () => ({ message: {} }));
-jest.mock("../utils/IntlUtils", () => ({ getIntlContent: (key) => key }));
+jest.mock("../components/ui/feedback", () => ({
+  message: {
+    success: jest.fn(),
+    warn: jest.fn(),
+  },
+}));
+jest.mock("../services/api", () => ({
+  addResource: jest.fn(),
+  deleteResource: jest.fn(),
+  findResource: jest.fn(),
+  getAllResources: jest.fn(),
+  getButtons: jest.fn(),
+  getMenuTree: jest.fn(),
+  updateResource: jest.fn(),
+}));
+jest.mock("../utils/IntlUtils", () => ({
+  getIntlContent: (key) => key,
+}));
 
 beforeEach(() => window.sessionStorage.clear());
 afterEach(() => window.sessionStorage.clear());
+
+function drive(effect, params, response) {
+  const call = jest.fn(() => response);
+  const recorder = jest.fn();
+  const iterator = effect(params, { call, put: recorder });
+  let step = iterator.next();
+  while (!step.done) {
+    step = iterator.next(step.value);
+  }
+  return { call, put: recorder };
+}
 
 it("does not let a previous session overwrite the new session menu tree", async () => {
   let complete;
@@ -67,4 +102,198 @@ it("clears resource and authorized-menu data between logins", () => {
   };
   expect(model.reducers.resetSession(state)).toEqual(model.state);
   expect(state.total).toBe(1);
+});
+
+it("maps resource rows with stable keys and the reported total", () => {
+  const payload = { currentPage: 1, pageSize: 12 };
+  const { call, put } = drive(
+    model.effects.fetch,
+    { payload },
+    {
+      code: 200,
+      data: {
+        page: { totalCount: 2 },
+        dataList: [{ id: "r-1" }, { id: "r-2" }],
+      },
+    },
+  );
+
+  expect(call).toHaveBeenCalledWith(getAllResources, payload);
+  expect(put).toHaveBeenCalledWith({
+    type: "saveResources",
+    payload: {
+      total: 2,
+      dataList: [
+        { id: "r-1", key: "r-1" },
+        { id: "r-2", key: "r-2" },
+      ],
+    },
+  });
+});
+
+it("keeps the listed resources when loading them fails", () => {
+  const { put } = drive(
+    model.effects.fetch,
+    { payload: { currentPage: 1, pageSize: 12 } },
+    { code: 500, data: null, message: "unavailable" },
+  );
+
+  expect(put).not.toHaveBeenCalled();
+});
+
+it("hands the requested resource to its editor", () => {
+  const callback = jest.fn();
+  const { call } = drive(
+    model.effects.fetchItem,
+    { payload: { id: "r-1" }, callback },
+    { code: 200, data: { id: "r-1", name: "system:user" } },
+  );
+
+  expect(call).toHaveBeenCalledWith(findResource, { id: "r-1" });
+  expect(callback).toHaveBeenCalledWith({ id: "r-1", name: "system:user" });
+});
+
+it("warns when the requested resource cannot be loaded", () => {
+  const callback = jest.fn();
+  drive(
+    model.effects.fetchItem,
+    { payload: { id: "missing" }, callback },
+    { code: 404, message: "not found" },
+  );
+
+  expect(callback).not.toHaveBeenCalled();
+  expect(message.warn).toHaveBeenCalledWith("not found");
+});
+
+it.each([
+  {
+    action: "add",
+    effect: model.effects.add,
+    api: addResource,
+    key: "ADD",
+    payload: { id: "r-1" },
+  },
+  {
+    action: "update",
+    effect: model.effects.update,
+    api: updateResource,
+    key: "UPDATE",
+    payload: { id: "r-1" },
+  },
+  {
+    action: "delete",
+    effect: model.effects.delete,
+    api: deleteResource,
+    key: "DELETE",
+    payload: { list: ["r-1"] },
+  },
+])(
+  "confirms a successful resource $action",
+  ({ effect, api, key, payload }) => {
+    const callback = jest.fn();
+    const { call } = drive(effect, { payload, callback }, { code: 200 });
+
+    expect(call).toHaveBeenCalledWith(api, payload);
+    expect(message.success).toHaveBeenCalledWith(
+      `SHENYU.COMMON.RESPONSE.${key}.SUCCESS`,
+    );
+    expect(callback).toHaveBeenCalledTimes(1);
+  },
+);
+
+it.each([
+  { action: "add", effect: model.effects.add, api: addResource },
+  { action: "update", effect: model.effects.update, api: updateResource },
+  { action: "delete", effect: model.effects.delete, api: deleteResource },
+])(
+  "keeps the resource editor open after a rejected $action",
+  ({ effect, api }) => {
+    const callback = jest.fn();
+    const payload = { list: ["r-1"], id: "r-1" };
+    const { call, put } = drive(
+      effect,
+      { payload, callback },
+      { code: 500, message: "rejected" },
+    );
+
+    expect(call).toHaveBeenCalledWith(api, expect.anything());
+    expect(message.warn).toHaveBeenCalledWith("rejected");
+    expect(message.success).not.toHaveBeenCalled();
+    expect(callback).not.toHaveBeenCalled();
+    expect(put).not.toHaveBeenCalled();
+  },
+);
+
+it("deletes only the selected resource ids", () => {
+  const { call } = drive(
+    model.effects.delete,
+    { payload: { list: ["r-1", "r-2"], name: "ignored" }, callback: jest.fn() },
+    { code: 200 },
+  );
+
+  expect(call).toHaveBeenCalledWith(deleteResource, { list: ["r-1", "r-2"] });
+});
+
+it("hands the button list to the caller", () => {
+  const callback = jest.fn();
+  const { call } = drive(
+    model.effects.fetchButtons,
+    { payload: { resourceId: "r-1" }, callback },
+    { code: 200, data: [{ id: "b-1" }] },
+  );
+
+  expect(call).toHaveBeenCalledWith(getButtons, { resourceId: "r-1" });
+  expect(callback).toHaveBeenCalledWith([{ id: "b-1" }]);
+});
+
+it("warns when the button list cannot be loaded", () => {
+  const callback = jest.fn();
+  drive(
+    model.effects.fetchButtons,
+    { payload: { resourceId: "r-1" }, callback },
+    { code: 500, message: "unavailable" },
+  );
+
+  expect(callback).not.toHaveBeenCalled();
+  expect(message.warn).toHaveBeenCalledWith("unavailable");
+});
+
+it("saves the authorized menu tree", () => {
+  const authMenu = [{ path: "/system" }];
+  const put = jest.fn();
+  const iterator = model.effects.authorizedMenuTree(
+    { payload: { authMenu } },
+    { put },
+  );
+
+  expect(iterator.next().value).toEqual(
+    put({ type: "saveAuthMenu", payload: { authMenu } }),
+  );
+});
+
+it("keeps unrelated state when resources, menu tree, or auth menu load", () => {
+  expect(
+    model.reducers.saveResources(
+      { resourceList: [], total: 0, extra: "keep" },
+      { payload: { total: 3, dataList: [{ id: "r-1" }] } },
+    ),
+  ).toEqual({
+    resourceList: [{ id: "r-1" }],
+    total: 3,
+    extra: "keep",
+  });
+
+  expect(
+    model.reducers.saveMenuTree(
+      { menuTree: [], extra: "keep" },
+      { payload: { menuTree: [{ id: "menu-1" }] } },
+    ),
+  ).toEqual({ menuTree: [{ id: "menu-1" }], extra: "keep" });
+
+  expect(
+    model.reducers.saveAuthMenu(
+      { authMenu: [], extra: "keep" },
+      { payload: { authMenu: [{ path: "/system" }] } },
+    ),
+  ).toEqual({ authMenu: [{ path: "/system" }], extra: "keep" });
 });
