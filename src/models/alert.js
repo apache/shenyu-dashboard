@@ -37,10 +37,12 @@ export default {
   effects: {
     *fetch({ payload }, { call, put }) {
       const response = yield call(getAlertReceivers, payload);
-      yield put({
-        type: "save",
-        payload: response.data,
-      });
+      if (response.code === 200) {
+        yield put({
+          type: "save",
+          payload: response.data,
+        });
+      }
     },
     *fetchItem({ payload, callback }, { call }) {
       const json = yield call(getAlertReceiverDetail, payload);
