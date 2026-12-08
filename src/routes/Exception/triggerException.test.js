@@ -17,20 +17,16 @@
 
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { Provider } from "react-redux";
+import {
+  createTestStore,
+  renderWithProviders,
+} from "../../../tests/renderWithProviders";
 import TriggerException from "./triggerException";
 
 function renderWithStore(state) {
-  const store = {
-    getState: () => state,
-    subscribe: () => () => {},
-    dispatch: () => {},
-  };
-  return render(
-    <Provider store={store}>
-      <TriggerException />
-    </Provider>,
-  );
+  return renderWithProviders(<TriggerException />, {
+    store: createTestStore(state),
+  });
 }
 
 describe("TriggerException", () => {
