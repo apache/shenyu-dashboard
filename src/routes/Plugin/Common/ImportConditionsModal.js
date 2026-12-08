@@ -29,6 +29,7 @@ import {
 import { parseRequestSample } from "../../../utils/requestSample";
 
 const { TextArea } = Input;
+const title = "Import from cURL or HTTP request";
 
 class ImportConditionsModal extends Component {
   constructor(props) {
@@ -39,7 +40,10 @@ class ImportConditionsModal extends Component {
   handleParse = () => {
     this.setState((previous) => {
       const sample = parseRequestSample(previous.text);
-      const drafts = buildConditionDrafts(sample);
+      const drafts =
+        this.props.requirePath && !sample.path
+          ? []
+          : buildConditionDrafts(sample);
       return {
         sample,
         drafts,
@@ -121,7 +125,15 @@ class ImportConditionsModal extends Component {
     return (
       <Modal
         visible={visible}
-        title="Import from cURL or HTTP request"
+        title={title}
+        // Semi repeats modal title and body IDs when two dialogs are open.
+        modalRender={(dialog) =>
+          React.cloneElement(dialog, {
+            "aria-labelledby": undefined,
+            "aria-describedby": undefined,
+            "aria-label": title,
+          })
+        }
         width={720}
         onCancel={this.handleCancel}
         footer={[
