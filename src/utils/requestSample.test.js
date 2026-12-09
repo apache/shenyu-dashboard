@@ -203,6 +203,25 @@ it("uses the Host header when a raw request target is origin-form", () => {
   expect(model.ok).toBe(true);
 });
 
+it("retains the raw Host and unrelated fields when the origin port is invalid", () => {
+  const model = parseRawHttp(
+    "GET /a?q=1 HTTP/1.1\r\nHost: api.example.com:65536\r\nX-Test: v2\r\n",
+  );
+  expect(model).toMatchObject({
+    ok: false,
+    method: "GET",
+    path: "/a",
+    host: "",
+    hostOverride: "api.example.com:65536",
+    query: [{ name: "q", value: "1" }],
+    headers: [
+      { name: "Host", value: "api.example.com:65536" },
+      { name: "X-Test", value: "v2" },
+    ],
+  });
+  expect(codes(model)).toEqual(["INVALID_HOST_PORT"]);
+});
+
 it("reports a raw request without a Host header", () => {
   const model = parseRawHttp("GET /a HTTP/1.1\r\nAccept: */*\r\n");
   expect(codes(model)).toContain("MISSING_HOST");

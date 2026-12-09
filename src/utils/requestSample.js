@@ -21,6 +21,8 @@
 
 export const MAX_SAMPLE_LENGTH = 64 * 1024;
 
+const MAX_PORT = 65535;
+
 const NOOP_FLAGS = [
   "-s",
   "--silent",
@@ -464,6 +466,70 @@ function splitRawRequest(input) {
   return { lines: head.split("\n"), body };
 }
 
+// Match the hostname forms returned by Java URI.getHost() without rewriting
+// the spelling that ShenYu's domain equality predicate compares.
+function isUriHostname(host) {
+  if (host.startsWith("[")) {
+    // Spring escapes a bare scope marker. Only preserve it when it already
+    // starts a percent escape, so the domain equals the extracted hostname.
+    const literal = /^\[([a-f0-9:.]+)(?:%[a-f0-9]{2}[a-z0-9_.]*)?\]$/i.exec(
+      host,
+    );
+    if (!literal) {
+      return false;
+    }
+    // The browser parser does not accept a scope ID or zero-padded IPv4 parts.
+    // Remove the scope and normalize those parts only for the syntax check.
+    const address = literal[1].replace(/(?:[0-9]+\.){3}[0-9]+$/, (ipv4) =>
+      ipv4.split(".").map(Number).join("."),
+    );
+    try {
+      return Boolean(new URL(`http://[${address}]`).hostname);
+    } catch {
+      return false;
+    }
+  }
+  if (/^(?:[0-9]+\.){3}[0-9]+$/.test(host)) {
+    return host.split(".").every((octet) => Number(octet) <= 255);
+  }
+  const labels = host.replace(/\.$/, "").split(".");
+  return (
+    labels.every((label) => /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(label)) &&
+    (labels.length === 1 || /^[a-z]/i.test(labels[labels.length - 1]))
+  );
+}
+
+function originHost(model) {
+  const { hostOverride } = model;
+  const authority =
+    /^(\[[^:[\]]*:[^[\]]*\])(?::([\s\S]*))?$/.exec(hostOverride) ||
+    /^([^:[\]]+):([^:]*)$/.exec(hostOverride);
+  if (!authority && !hostOverride.includes(":")) {
+    return hostOverride;
+  }
+  if (
+    !authority ||
+    (authority[2] !== undefined && !isUriHostname(authority[1]))
+  ) {
+    addIssue(
+      model,
+      "UNSUPPORTED_HOST_AUTHORITY",
+      "The Host header is not a supported authority; no domain condition was generated",
+    );
+    return "";
+  }
+  const [, host, port] = authority;
+  if (port === undefined || (/^\d+$/.test(port) && Number(port) <= MAX_PORT)) {
+    return host;
+  }
+  addIssue(
+    model,
+    "INVALID_HOST_PORT",
+    "The Host header has an invalid port; no domain condition was generated",
+  );
+  return "";
+}
+
 export function parseRawHttp(input) {
   const model = createModel("http");
   if (!guardInput(input, model)) {
@@ -483,11 +549,12 @@ export function parseRawHttp(input) {
 
   setMethod(model, requestLine[0]);
   const target = requestLine[1];
+  const isOriginForm = target.charAt(0) === "/";
   model.body = body;
 
   if (/^https?:\/\//i.test(target)) {
     applyUrl(model, target);
-  } else if (target.charAt(0) === "/") {
+  } else if (isOriginForm) {
     const queryIndex = target.indexOf("?");
     model.path = queryIndex === -1 ? target : target.slice(0, queryIndex);
     if (queryIndex !== -1) {
@@ -516,12 +583,11 @@ export function parseRawHttp(input) {
 
   if (!model.host) {
     if (model.hostOverride) {
-      model.host = model.hostOverride;
+      model.host = isOriginForm ? originHost(model) : model.hostOverride;
     } else {
       addIssue(model, "MISSING_HOST", "No Host header was found");
     }
-  }
-  if (model.hostOverride && model.hostOverride !== model.host) {
+  } else if (model.hostOverride && model.hostOverride !== model.host) {
     addIssue(
       model,
       "HOST_OVERRIDE",
