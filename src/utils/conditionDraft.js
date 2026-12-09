@@ -15,6 +15,8 @@
  * limitations under the License.
  */
 
+import { isAsciiText } from "./requestSample";
+
 // Turns a normalized request sample into selector/rule condition drafts.
 // Only path and method are selected by default; a single request sample does
 // not establish routing intent for anything else.
@@ -96,18 +98,33 @@ export function buildConditionDrafts(request) {
     });
   }
 
-  if (request.host) {
+  const headers = request.headers || [];
+  // An explicit empty domainHost prevents falling back to the target authority.
+  const domainHost = request.domainHost ?? request.host;
+  if (domainHost && isAsciiText(domainHost)) {
     drafts.push({
       key: "domain",
       label: "Request URI host",
       selected: false,
       sensitive: false,
-      condition: condition("domain", "/", request.host),
+      condition: condition("domain", "/", domainHost),
     });
   }
 
-  (request.headers || []).forEach((header, index) => {
-    if (IGNORED_HEADERS.indexOf(header.name.toLowerCase()) !== -1) {
+  const headerNames = new Set();
+  headers.forEach((header, index) => {
+    const name = header.name.toLowerCase();
+    // The gateway looks up header names case-insensitively and reads the first value.
+    if (
+      IGNORED_HEADERS.indexOf(name) !== -1 ||
+      headerNames.has(name) ||
+      (name === "cookie" && request.hasCookieFile)
+    ) {
+      return;
+    }
+    headerNames.add(name);
+    // A pasted sample does not tell us how the gateway decodes non-ASCII header bytes.
+    if (!isAsciiText(header.value)) {
       return;
     }
     drafts.push({
