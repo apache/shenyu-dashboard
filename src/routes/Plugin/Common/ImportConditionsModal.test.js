@@ -168,3 +168,908 @@ it("requires reparsing after the request sample changes", () => {
     expect.objectContaining({ paramType: "req_method", paramValue: "POST" }),
   ]);
 });
+
+it.each([
+  {
+    scenario: "cURL with differently cased names",
+    sample:
+      "curl https://api.example.com/orders -H 'X-Version: v2' -H 'x-version: v3' -H 'X-Region: eu'",
+    name: "X-Version",
+    operator: "=",
+    value: "v2",
+    warnings: 1,
+  },
+  {
+    scenario: "cURL with an omitted header before a value",
+    sample:
+      "curl https://api.example.com/orders -H 'X-Version:' -H 'x-version: v3' -H 'X-Region: eu'",
+    name: "x-version",
+    operator: "=",
+    value: "v3",
+    warnings: 0,
+  },
+  {
+    scenario: "cURL with whitespace in an ordinary omitted header",
+    sample:
+      "curl https://api.example.com/orders -H 'X-Version: ' -H 'x-version: v3' -H 'X-Region: eu'",
+    name: "x-version",
+    operator: "=",
+    value: "v3",
+    warnings: 0,
+  },
+  {
+    scenario: "cURL with an actual empty first value",
+    sample:
+      "curl https://api.example.com/orders -H 'X-Version;' -H 'x-version: v3' -H 'X-Region: eu'",
+    name: "X-Version",
+    operator: "isBlank",
+    value: "",
+    warnings: 1,
+  },
+  {
+    scenario: "raw HTTP with an empty first value",
+    sample: [
+      "GET /orders HTTP/1.1",
+      "Host: api.example.com",
+      "X-Version:",
+      "x-version: v3",
+      "X-Region: eu",
+    ].join("\r\n"),
+    name: "X-Version",
+    operator: "isBlank",
+    value: "",
+    warnings: 1,
+  },
+])("imports only the first header value for $scenario", (entry) => {
+  const { sample, name, operator, value, warnings } = entry;
+  const onApply = jest.fn();
+  render(
+    <ImportConditionsModal visible onApply={onApply} onCancel={jest.fn()} />,
+  );
+  fireEvent.change(screen.getByLabelText("Request sample"), {
+    target: { value: sample },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Parse" }));
+
+  const headerOptions = screen.getAllByText(/^Header X-/i);
+  expect(headerOptions.map((item) => item.textContent)).toEqual([
+    `Header ${name}`,
+    "Header X-Region",
+  ]);
+  expect(screen.queryAllByText(/^Header "x-version" is repeated/)).toHaveLength(
+    warnings,
+  );
+  expect(
+    screen.getAllByRole("checkbox").filter((item) => item.checked),
+  ).toHaveLength(2);
+
+  headerOptions.forEach((item) => fireEvent.click(item));
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+    { paramType: "header", operator, paramName: name, paramValue: value },
+    {
+      paramType: "header",
+      operator: "=",
+      paramName: "X-Region",
+      paramValue: "eu",
+    },
+  ]);
+});
+
+it.each([
+  [
+    "cURL",
+    "curl https://api.example.com/orders -H 'X-Version: \u00a0' -H 'x-version: v3' -H 'X-Region: eu' -H 'x-region: caf\u00e9' -H 'Cookie: flavor=plain'",
+  ],
+  [
+    "raw HTTP",
+    [
+      "GET /orders HTTP/1.1",
+      "Host: api.example.com",
+      "X-Version: \u00a0",
+      "x-version: v3",
+      "X-Region: eu",
+      "x-region: caf\u00e9",
+      "Cookie: flavor=plain",
+    ].join("\r\n"),
+  ],
+])(
+  "skips exact header conditions with a non-ASCII first value in %s",
+  (_, sample) => {
+    const onApply = jest.fn();
+    render(
+      <ImportConditionsModal visible onApply={onApply} onCancel={jest.fn()} />,
+    );
+    fireEvent.change(screen.getByLabelText("Request sample"), {
+      target: { value: sample },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Parse" }));
+
+    expect(screen.queryByText(/^Header X-Version$/i)).toBeNull();
+    expect(
+      screen.getByText(
+        'Header "x-version" has a non-ASCII first value. An exact header condition is unavailable.',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText(/^Header "x-region" has a non-ASCII first value/),
+    ).toBeNull();
+
+    fireEvent.click(screen.getByText("Request URI host"));
+    fireEvent.click(screen.getByText("Header X-Region"));
+    fireEvent.click(screen.getByText("Cookie flavor"));
+    fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+    expect(onApply).toHaveBeenCalledWith([
+      expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+      expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+      expect.objectContaining({
+        paramType: "domain",
+        paramValue: "api.example.com",
+      }),
+      {
+        paramType: "header",
+        operator: "=",
+        paramName: "X-Region",
+        paramValue: "eu",
+      },
+      {
+        paramType: "cookie",
+        operator: "=",
+        paramName: "flavor",
+        paramValue: "plain",
+      },
+    ]);
+  },
+);
+
+function parseSampleInDialog(sample) {
+  const onApply = jest.fn();
+  render(
+    <ImportConditionsModal visible onApply={onApply} onCancel={jest.fn()} />,
+  );
+  fireEvent.change(screen.getByLabelText("Request sample"), {
+    target: { value: sample },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Parse" }));
+  return onApply;
+}
+
+it.each([
+  [
+    "raw origin-form HTTP",
+    "GET /orders HTTP/1.1\r\nHost: caf\u00e9.example:8443\r\nX-Version: blue\r\n",
+  ],
+  [
+    "raw absolute-form HTTP",
+    "GET http://api.example.com/orders HTTP/1.1\r\nHost: caf\u00e9.example:8443\r\nX-Version: blue\r\n",
+  ],
+  [
+    "raw HTTP with a later ASCII Host",
+    "GET /orders HTTP/1.1\r\nHost: caf\u00e9.example:8443\r\nHost: api.example.com\r\nX-Version: blue\r\n",
+  ],
+  [
+    "cURL",
+    "curl https://api.example.com/orders -H 'Host: caf\u00e9.example:8443' -H 'X-Version: blue'",
+  ],
+])(
+  "skips an exact domain condition with a non-ASCII Host in %s",
+  (_, sample) => {
+    const onApply = parseSampleInDialog(sample);
+    expect(screen.queryByText("Request URI host")).toBeNull();
+    expect(
+      screen.getByText(
+        "The Host header contains non-ASCII characters. An exact domain condition is unavailable.",
+      ),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByText("Header X-Version"));
+    fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+    expect(onApply).toHaveBeenCalledWith([
+      expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+      expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+      {
+        paramType: "header",
+        operator: "=",
+        paramName: "X-Version",
+        paramValue: "blue",
+      },
+    ]);
+  },
+);
+
+it("uses the first ASCII Host when a later raw Host is non-ASCII", () => {
+  const onApply = parseSampleInDialog(
+    "GET /orders HTTP/1.1\r\nHost: Api.Example.com\r\nhost: caf\u00e9.example\r\n",
+  );
+  expect(screen.getByText(/^Header "host" is repeated\./)).toBeTruthy();
+  expect(screen.queryByText(/Host header contains non-ASCII/)).toBeNull();
+  fireEvent.click(screen.getByText("Request URI host"));
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+    {
+      paramType: "domain",
+      operator: "=",
+      paramName: "/",
+      paramValue: "Api.Example.com",
+    },
+  ]);
+});
+
+it.each([
+  [
+    "raw origin-form HTTP",
+    "GET /orders HTTP/1.1\r\nHost:\r\nhost: api.example.com\r\n",
+  ],
+  [
+    "raw absolute-form HTTP",
+    "GET http://api.example.com/orders HTTP/1.1\r\nHost:\r\nhost: api.example.com\r\n",
+  ],
+  [
+    "cURL with a semicolon",
+    "curl http://api.example.com/orders -H 'Host;' -H 'host: api.example.com'",
+  ],
+  [
+    "cURL with a literal space after the colon",
+    "curl http://api.example.com/orders -H 'Host: ' -H 'host: Example.Com'",
+  ],
+  [
+    "cURL with a tab after the colon",
+    "curl http://api.example.com/orders -H 'Host:\t' -H 'host: Example.Com'",
+  ],
+  [
+    "cURL with a mixed-case Host and space after the semicolon",
+    "curl http://api.example.com/orders -H 'hOsT; ' -H 'host: Example.Com'",
+  ],
+  [
+    "cURL with a tab after the semicolon",
+    "curl http://api.example.com/orders -H 'Host;\t' -H 'host: Example.Com'",
+  ],
+])("an explicit empty first Host stays unavailable in %s", (_, sample) => {
+  const onApply = parseSampleInDialog(sample);
+  expect(screen.queryByText("Request URI host")).toBeNull();
+  expect(screen.getByText(/^The first Host header is empty/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+  ]);
+});
+
+it("omits the domain when cURL suppresses its only Host header", () => {
+  parseSampleInDialog("curl http://api.example.com/orders -H 'Host:'");
+  expect(screen.queryByText("Request URI host")).toBeNull();
+  expect(
+    screen.getByText(/^This cURL sample suppresses the Host header\./),
+  ).toBeTruthy();
+});
+
+it.each(["", "-H 'Host: ' ", "-H 'Host:\t' ", "-H 'Host; ' "])(
+  "allows a cURL Host provided after an omitted Host option (with %s)",
+  (intermediate) => {
+    const onApply = parseSampleInDialog(
+      `curl http://api.example.com/orders -H 'Host:' ${intermediate}-H 'host: api.example.com'`,
+    );
+    expect(screen.queryByText(/^Header "host" is repeated\./)).toBeNull();
+    fireEvent.click(screen.getByText("Request URI host"));
+    fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+    expect(onApply).toHaveBeenCalledWith([
+      expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+      expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+      {
+        paramType: "domain",
+        operator: "=",
+        paramName: "/",
+        paramValue: "api.example.com",
+      },
+    ]);
+  },
+);
+
+it("keeps an empty cURL Host sent after an omitted Host option", () => {
+  const onApply = parseSampleInDialog(
+    "curl http://api.example.com/orders -H 'Host:' -H 'Host;' -H 'host: Example.Com'",
+  );
+  expect(screen.queryByText("Request URI host")).toBeNull();
+  expect(screen.getByText(/^The first Host header is empty/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+  ]);
+});
+
+const cookieSample =
+  "flavor=\u00a0; theme=dark; caf\u00e9=ignored; encoded=caf%C3%A9";
+
+it.each([
+  [
+    "raw HTTP Cookie header",
+    `GET /orders HTTP/1.1\r\nHost: api.example.com\r\nCookie: ${cookieSample}\r\n`,
+  ],
+  [
+    "cURL Cookie header",
+    `curl https://api.example.com/orders -H 'Cookie: ${cookieSample}'`,
+  ],
+  [
+    "cURL cookie option",
+    `curl https://api.example.com/orders -b '${cookieSample}'`,
+  ],
+])("skips only non-ASCII cookies in a %s", (_, sample) => {
+  const onApply = parseSampleInDialog(sample);
+  expect(screen.queryByText("Cookie flavor")).toBeNull();
+  expect(screen.queryByText("Cookie caf\u00e9")).toBeNull();
+  expect(screen.queryByText("Header Cookie")).toBeNull();
+  expect(
+    screen.getByText(
+      "A cookie name or value contains non-ASCII characters. Its exact cookie condition is unavailable.",
+    ),
+  ).toBeTruthy();
+
+  fireEvent.click(screen.getByText("Cookie theme"));
+  fireEvent.click(screen.getByText("Cookie encoded"));
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+    {
+      paramType: "cookie",
+      operator: "=",
+      paramName: "theme",
+      paramValue: "dark",
+    },
+    {
+      paramType: "cookie",
+      operator: "=",
+      paramName: "encoded",
+      paramValue: "caf%C3%A9",
+    },
+  ]);
+});
+
+it.each([
+  ["cURL", "curl http://upstream.example/orders -H 'Host: Store.Example:8443'"],
+  [
+    "cURL with an omitted Host option before the transmitted override",
+    "curl http://upstream.example/orders -H 'Host:' -H 'host: Store.Example'",
+  ],
+  [
+    "raw absolute-form",
+    "GET http://upstream.example/orders HTTP/1.1\r\nHost: Store.Example\r\n",
+  ],
+  [
+    "raw absolute-form with a later non-ASCII Host",
+    "GET http://upstream.example/orders HTTP/1.1\r\nHost: Store.Example\r\nhost: caf\u00e9.example\r\n",
+  ],
+])(
+  "drafts the effective Host instead of the target host in %s",
+  (_, sample) => {
+    const onApply = parseSampleInDialog(sample);
+    expect(screen.getByText(/^The Host header differs/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Request URI host"));
+    fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+    expect(onApply).toHaveBeenCalledWith([
+      expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+      expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+      {
+        paramType: "domain",
+        operator: "=",
+        paramName: "/",
+        paramValue: "Store.Example",
+      },
+    ]);
+  },
+);
+
+it.each([
+  [
+    "raw origin-form with an empty first Host",
+    "GET /orders HTTP/1.1\r\nHost:\r\nhost: Store.Example\r\n",
+    /^The first Host header is empty/,
+  ],
+  [
+    "raw absolute-form with no Host",
+    "GET http://upstream.example/orders HTTP/1.1\r\nX-Region: eu\r\n",
+    /^No Host header was found/,
+  ],
+  [
+    "cURL with an invalid Host override",
+    "curl http://upstream.example/orders -H 'Host: bad_host.example'",
+    /^The Host override cannot be represented/,
+  ],
+  [
+    "cURL with a digit-starting final DNS label",
+    "curl http://upstream.example/orders -H 'Host: store.3corp:8443'",
+    /^The Host override cannot be represented/,
+  ],
+  [
+    "a raw absolute target with a digit-starting final DNS label and trailing dot",
+    "GET http://upstream.example/orders HTTP/1.1\r\nHost: store.3corp.:8443\r\n",
+    /^The Host override cannot be represented/,
+  ],
+])("warns and withholds a domain for %s", (_, sample, warning) => {
+  const onApply = parseSampleInDialog(sample);
+  expect(screen.getByText(warning)).toBeTruthy();
+  expect(screen.queryByText("Request URI host")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+  ]);
+});
+
+it.each(["3store.example", "127.0.0.1"])(
+  "keeps the valid explicit cURL Host %s with its port removed",
+  (hostname) => {
+    const onApply = parseSampleInDialog(
+      `curl http://upstream.example/orders -H 'Host: ${hostname}:8443'`,
+    );
+    fireEvent.click(screen.getByText("Request URI host"));
+    fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+    expect(onApply).toHaveBeenCalledWith([
+      expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+      expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+      {
+        paramType: "domain",
+        operator: "=",
+        paramName: "/",
+        paramValue: hostname,
+      },
+    ]);
+  },
+);
+
+it.each([
+  [
+    "repeated raw Cookie headers",
+    "GET /orders HTTP/1.1\r\nHost: Store.Example\r\nCookie: flavor=lime; theme=dark\r\ncookie: flavor=cola\r\n",
+  ],
+  [
+    "repeated inline cURL cookie options",
+    "curl http://upstream.example/orders -b 'flavor=lime' -b 'flavor=cola;theme=dark'",
+  ],
+])("drafts only the first same-name cookie in %s", (_, sample) => {
+  const onApply = parseSampleInDialog(sample);
+  expect(screen.getByText(/^Cookie "flavor" is repeated/)).toBeTruthy();
+  fireEvent.click(screen.getByText("Cookie flavor"));
+  fireEvent.click(screen.getByText("Cookie theme"));
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+    {
+      paramType: "cookie",
+      operator: "=",
+      paramName: "flavor",
+      paramValue: "lime",
+    },
+    {
+      paramType: "cookie",
+      operator: "=",
+      paramName: "theme",
+      paramValue: "dark",
+    },
+  ]);
+});
+
+it.each([
+  ["a replacement", "-H 'Cookie: flavor=lime'", true],
+  ["an omission", "-H 'Cookie:'", false],
+  ["an empty field", "-H 'Cookie;'", false],
+  ["an omitted field with trailing colon whitespace", "-H 'Cookie: '", false],
+  ["a semicolon followed by a space", "-H 'Cookie; '", false],
+  ["a mixed-case semicolon followed by a tab", "-H 'cOoKiE;\t'", false],
+  [
+    "an omitted semicolon field before a replacement",
+    "-H 'Cookie; ' -H 'Cookie: flavor=lime'",
+    true,
+  ],
+  [
+    "an omitted option before a replacement",
+    "-H 'Cookie:' -H 'Cookie: flavor=lime'",
+    true,
+  ],
+])("respects %s of the cURL Cookie header over -b", (_, flags, hasFlavor) => {
+  const onApply = parseSampleInDialog(
+    `curl http://upstream.example/orders ${flags} -b 'flavor=cola; theme=dark'`,
+  );
+  expect(screen.queryByText("Cookie theme")).toBeNull();
+  if (hasFlavor) {
+    fireEvent.click(screen.getByText("Cookie flavor"));
+  } else {
+    expect(screen.queryByText("Cookie flavor")).toBeNull();
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+    ...(hasFlavor
+      ? [
+          {
+            paramType: "cookie",
+            operator: "=",
+            paramName: "flavor",
+            paramValue: "lime",
+          },
+        ]
+      : []),
+  ]);
+});
+
+it.each([
+  ["without -H", "", false],
+  ["with an ordinary header", "-H 'X-Version; ' -H 'x-version: v3' ", true],
+  ["with whitespace before the semicolon", "-H 'Cookie ; ' ", false],
+])("keeps inline cURL cookies %s", (_, flags, hasHeader) => {
+  const onApply = parseSampleInDialog(
+    `curl http://upstream.example/orders ${flags}-b 'flavor=cola; theme=dark'`,
+  );
+  if (hasHeader) fireEvent.click(screen.getByText("Header x-version"));
+  fireEvent.click(screen.getByText("Cookie flavor"));
+  fireEvent.click(screen.getByText("Cookie theme"));
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+    ...(hasHeader
+      ? [
+          {
+            paramType: "header",
+            operator: "=",
+            paramName: "x-version",
+            paramValue: "v3",
+          },
+        ]
+      : []),
+    {
+      paramType: "cookie",
+      operator: "=",
+      paramName: "flavor",
+      paramValue: "cola",
+    },
+    {
+      paramType: "cookie",
+      operator: "=",
+      paramName: "theme",
+      paramValue: "dark",
+    },
+  ]);
+});
+
+it("does not guess a duplicate cookie's value when the first pair is unsupported", () => {
+  const onApply = parseSampleInDialog(
+    "GET /orders HTTP/1.1\r\nHost: Store.Example\r\nCookie: flavor=two words; flavor=lime; theme=dark\r\n",
+  );
+  expect(
+    screen.getByText(/^Cookie "flavor" is repeated and its first value/),
+  ).toBeTruthy();
+  expect(screen.queryByText("Cookie flavor")).toBeNull();
+  fireEvent.click(screen.getByText("Cookie theme"));
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+    {
+      paramType: "cookie",
+      operator: "=",
+      paramName: "theme",
+      paramValue: "dark",
+    },
+  ]);
+});
+
+it.each([
+  ["valueless token", "flavor", "=", "lime"],
+  ["explicit empty value", "flavor=", "isBlank", ""],
+])(
+  "distinguishes a cookie %s from the following real value",
+  (_, firstPair, operator, value) => {
+    const onApply = parseSampleInDialog(
+      `GET /orders HTTP/1.1\r\nHost: Store.Example\r\nCookie: ${firstPair}; flavor=lime; theme=dark\r\n`,
+    );
+    fireEvent.click(screen.getByText("Cookie flavor"));
+    fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+    expect(onApply).toHaveBeenCalledWith([
+      expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+      expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+      { paramType: "cookie", operator, paramName: "flavor", paramValue: value },
+    ]);
+  },
+);
+
+it.each([
+  [
+    "raw HTTP with a space before the separator",
+    "GET /orders HTTP/1.1\r\nHost: Store.Example\r\nCookie: flavor=lime ; flavor=cola; theme=dark\r\n",
+    "cola",
+  ],
+  [
+    "raw HTTP with a whitespace-only value",
+    "GET /orders HTTP/1.1\r\nHost: Store.Example\r\nCookie: flavor= ; flavor=cola; theme=dark\r\n",
+    "cola",
+  ],
+  [
+    "raw HTTP with a tab before the separator",
+    "GET /orders HTTP/1.1\r\nHost: Store.Example\r\nCookie: flavor=lime\t; flavor=cola; theme=dark\r\n",
+    "cola",
+  ],
+  [
+    "a cURL inline Cookie value",
+    "curl http://upstream.example/orders -b 'flavor=lime ; flavor=cola; theme=dark'",
+    "cola",
+  ],
+  [
+    "two inline cURL cookie options",
+    "curl http://upstream.example/orders -b 'flavor=lime ' -b 'flavor=cola; theme=dark'",
+    "cola",
+  ],
+  [
+    "two cURL Cookie headers",
+    "curl http://upstream.example/orders -H 'Cookie: flavor=lime ' -H 'Cookie: flavor=cola; theme=dark'",
+    "lime",
+  ],
+  [
+    "a separator followed by optional whitespace",
+    "GET /orders HTTP/1.1\r\nHost: Store.Example\r\nCookie: flavor=lime; \tflavor=cola; theme=dark\r\n",
+    "lime",
+  ],
+  [
+    "an unsupported quoted value as the only remaining pair",
+    'GET /orders HTTP/1.1\r\nHost: Store.Example\r\nCookie: flavor=lime ; flavor="cola"; theme=dark\r\n',
+    null,
+  ],
+  [
+    "an unsupported quoted value after a rejected pair",
+    'GET /orders HTTP/1.1\r\nHost: Store.Example\r\nCookie: flavor=lime ; flavor="cola"; flavor=cherry; theme=dark\r\n',
+    null,
+  ],
+  [
+    "two pairs with whitespace before the separator",
+    "GET /orders HTTP/1.1\r\nHost: Store.Example\r\nCookie: flavor=lime ; flavor=cola ; theme=dark\r\n",
+    null,
+  ],
+])("uses a recognizable repeated cookie in %s", (_, sample, flavor) => {
+  const onApply = parseSampleInDialog(sample);
+  if (flavor === null) {
+    expect(screen.queryByText("Cookie flavor")).toBeNull();
+  } else {
+    fireEvent.click(screen.getByText("Cookie flavor"));
+  }
+  fireEvent.click(screen.getByText("Cookie theme"));
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+    ...(flavor === null
+      ? []
+      : [
+          {
+            paramType: "cookie",
+            operator: "=",
+            paramName: "flavor",
+            paramValue: flavor,
+          },
+        ]),
+    {
+      paramType: "cookie",
+      operator: "=",
+      paramName: "theme",
+      paramValue: "dark",
+    },
+  ]);
+});
+
+it.each([
+  [
+    "with a trailing empty cookie-engine option",
+    "-b 'flavor=lime ; flavor=cola ' -b ''",
+    "cola",
+  ],
+  ["without an empty option", "-b 'flavor=lime ; flavor=cola '", "cola"],
+  [
+    "with a leading empty cookie-engine option",
+    "-b '' -b 'flavor=lime ; flavor=cola '",
+    "cola",
+  ],
+  [
+    "with an empty option before a real additional value",
+    "-b 'flavor=lime ; flavor=cola ' -b '' -b 'flavor=orange'",
+    "orange",
+  ],
+  ["with an empty option only", "-b ''", null],
+])("matches the cURL Cookie sent %s", (_, flags, flavor) => {
+  const onApply = parseSampleInDialog(
+    `curl http://upstream.example/orders ${flags}`,
+  );
+  if (flavor === null) {
+    expect(screen.queryByText("Cookie flavor")).toBeNull();
+  } else {
+    fireEvent.click(screen.getByText("Cookie flavor"));
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+    ...(flavor === null
+      ? []
+      : [
+          {
+            paramType: "cookie",
+            operator: "=",
+            paramName: "flavor",
+            paramValue: flavor,
+          },
+        ]),
+  ]);
+});
+
+it.each([
+  [
+    "a named file after inline cookies",
+    "-b 'flavor=lime' --cookie cookies.txt",
+  ],
+  ["a whitespace file operand", "-b 'flavor=lime' -b ' '"],
+  ["an @-prefixed filename", "-b @cookies.txt -b 'flavor=lime'"],
+  ["stdin", "-b - -b 'flavor=lime'"],
+  [
+    "a file before a literal Cookie header",
+    "-b cookies.txt -H 'Cookie: flavor=lime'",
+  ],
+  [
+    "a file with a suppressed inline Cookie",
+    "-b cookies.txt -b 'flavor=lime' -H 'Cookie:'",
+  ],
+])("does not guess cookie conditions from %s", (_, flags) => {
+  const onApply = parseSampleInDialog(
+    `curl http://upstream.example/orders ${flags} -H 'X-Version: v3'`,
+  );
+  expect(screen.queryByText("Cookie flavor")).toBeNull();
+  expect(screen.queryByText(/^Header Cookie$/i)).toBeNull();
+  expect(
+    screen.getByText(
+      /^Cookie conditions are unavailable with a cURL cookie file or stdin/,
+    ),
+  ).toBeTruthy();
+  fireEvent.click(screen.getByText("Header X-Version"));
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+    {
+      paramType: "header",
+      operator: "=",
+      paramName: "X-Version",
+      paramValue: "v3",
+    },
+  ]);
+});
+
+it.each([
+  ["a space that becomes interior", "-b 'flavor=lime ' -b 'theme=dark'", false],
+  [
+    "a normal pair before another argument",
+    "-b 'flavor=lime' -b 'theme=dark'",
+    true,
+  ],
+  [
+    "an empty cookie-engine option after a normal terminal space",
+    "-b 'theme=dark; flavor=lime ' -b ''",
+    true,
+  ],
+])(
+  "matches separate cURL inline cookie names with %s",
+  (_, flags, hasFlavor) => {
+    const onApply = parseSampleInDialog(
+      `curl http://upstream.example/orders ${flags}`,
+    );
+    if (hasFlavor) {
+      fireEvent.click(screen.getByText("Cookie flavor"));
+    } else {
+      expect(screen.queryByText("Cookie flavor")).toBeNull();
+    }
+    fireEvent.click(screen.getByText("Cookie theme"));
+    fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+    const [conditions] = onApply.mock.calls[0];
+    expect(conditions).toHaveLength(hasFlavor ? 4 : 3);
+    expect(conditions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+        expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+        expect.objectContaining({
+          paramType: "cookie",
+          paramName: "theme",
+          paramValue: "dark",
+        }),
+        ...(hasFlavor
+          ? [
+              expect.objectContaining({
+                paramType: "cookie",
+                paramName: "flavor",
+                paramValue: "lime",
+              }),
+            ]
+          : []),
+      ]),
+    );
+  },
+);
+
+it.each([
+  [
+    "a later repeated name",
+    "-b '@flavor=lime; theme=dark' -b 'theme=light'",
+    null,
+  ],
+  [
+    "a literal separator after a trailing space",
+    "-b 'flavor=lime ' -b '@test=x'",
+    null,
+  ],
+  [
+    "an explicit Cookie replacement",
+    "-b '@flavor=lime; theme=dark' -b 'theme=light' -H 'Cookie: theme=gold'",
+    "gold",
+  ],
+  [
+    "an explicitly omitted Cookie",
+    "-b '@flavor=lime; theme=dark' -b 'theme=light' -H 'Cookie; '",
+    null,
+  ],
+  ["an @ inside a literal cookie value", "-b 'theme=@dark'", "@dark"],
+])("does not guess cURL cookie values with %s", (scenario, flags, theme) => {
+  const onApply = parseSampleInDialog(
+    `curl http://upstream.example/orders ${flags} -H 'X-Version: v3'`,
+  );
+  expect(screen.queryByText("Cookie flavor")).toBeNull();
+  if (theme === null) {
+    expect(screen.queryByText("Cookie theme")).toBeNull();
+  } else {
+    fireEvent.click(screen.getByText("Cookie theme"));
+  }
+  if (
+    scenario === "a later repeated name" ||
+    scenario === "a literal separator after a trailing space"
+  ) {
+    expect(
+      screen.getByText(
+        /^Cookie conditions are unavailable with unsupported inline cURL cookies/,
+      ),
+    ).toBeTruthy();
+  }
+  if (theme === "gold") fireEvent.click(screen.getByText("Header Cookie"));
+  fireEvent.click(screen.getByText("Header X-Version"));
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ paramType: "uri", paramValue: "/orders" }),
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+    ...(theme === "gold"
+      ? [
+          {
+            paramType: "header",
+            operator: "=",
+            paramName: "Cookie",
+            paramValue: "theme=gold",
+          },
+        ]
+      : []),
+    {
+      paramType: "header",
+      operator: "=",
+      paramName: "X-Version",
+      paramValue: "v3",
+    },
+    ...(theme === null
+      ? []
+      : [
+          {
+            paramType: "cookie",
+            operator: "=",
+            paramName: "theme",
+            paramValue: theme,
+          },
+        ]),
+  ]);
+});

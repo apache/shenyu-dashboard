@@ -148,17 +148,37 @@ function parseQuery(search, model) {
   });
 }
 
-function parseCookieString(value) {
-  return value
+function trimHttpWhitespace(value) {
+  return value.replace(/^[ \t]+|[ \t]+$/g, "");
+}
+
+function parseCookieString(value, model) {
+  return trimHttpWhitespace(value)
     .split(";")
-    .map((item) => item.trim())
-    .filter((item) => item.length > 0)
+    .map((item) => item.replace(/^[ \t]+/, ""))
+    .filter((item) => {
+      if (!isAsciiText(item)) {
+        addIssue(
+          model,
+          "NON_ASCII_COOKIE",
+          "A cookie name or value contains non-ASCII characters. Its exact cookie condition is unavailable.",
+        );
+        return false;
+      }
+      if (!item) return false;
+      if (!item.includes("=")) {
+        addIssue(
+          model,
+          "COOKIE_WITHOUT_VALUE_SEPARATOR",
+          "A cookie token without an equals sign cannot form an exact condition.",
+        );
+        return false;
+      }
+      return true;
+    })
     .map((item) => {
       const index = item.indexOf("=");
-      return {
-        name: index === -1 ? item : item.slice(0, index),
-        value: index === -1 ? "" : item.slice(index + 1),
-      };
+      return { name: item.slice(0, index), value: item.slice(index + 1) };
     });
 }
 
@@ -169,8 +189,12 @@ function parseHeaderLine(line) {
   }
   return {
     name: line.slice(0, index).trim(),
-    value: line.slice(index + 1).trim(),
+    value: trimHttpWhitespace(line.slice(index + 1)),
   };
+}
+
+export function isAsciiText(value) {
+  return !/[\u0080-\uFFFF]/.test(value);
 }
 
 function tokenizeCurl(input, model) {
@@ -259,6 +283,8 @@ function readOptions(tokens, model) {
     method: "",
     headers: [],
     cookies: [],
+    hasCookieFile: false,
+    hasUnsupportedInlineCookie: false,
     data: "",
     hasData: false,
   };
@@ -282,10 +308,7 @@ function readOptions(tokens, model) {
         }
         if (value === null || value === undefined) {
           addIssue(model, "MISSING_VALUE", `Option ${flag} has no value`);
-        } else if (
-          value.charAt(0) === "@" &&
-          (VALUE_FLAGS[flag] === "data" || VALUE_FLAGS[flag] === "cookie")
-        ) {
+        } else if (value.charAt(0) === "@" && VALUE_FLAGS[flag] === "data") {
           addIssue(model, "FILE_READ", `Option ${flag} reads a local file`);
         } else {
           storeOption(options, VALUE_FLAGS[flag], value, model);
@@ -331,7 +354,15 @@ function storeOption(options, kind, value, model) {
   } else if (kind === "header") {
     options.headers.push(value);
   } else if (kind === "cookie") {
-    options.cookies.push(value);
+    // An empty -b enables the cookie engine without adding a value.
+    if (value === "") return;
+    if (!value.includes("=")) {
+      options.hasCookieFile = true;
+    } else if (value.startsWith("@")) {
+      options.hasUnsupportedInlineCookie = true;
+    } else {
+      options.cookies.push(value);
+    }
   } else if (kind === "data") {
     options.data = options.hasData ? `${options.data}&${value}` : value;
     options.hasData = true;
@@ -374,26 +405,191 @@ function applyUrl(model, rawUrl) {
   }
 }
 
-function applyHeader(model, header) {
-  model.headers.push(header);
-  const name = header.name.toLowerCase();
-  if (name === "host") {
-    model.hostOverride = header.value;
+// Match an explicit authority without accepting URL userinfo or path syntax.
+const OVERRIDE_AUTHORITY =
+  /^(\[[a-f0-9:.]+\]|[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.?)(?::[0-9]+)?$/i;
+
+function domainFromHostOverride(value) {
+  const match = value.match(OVERRIDE_AUTHORITY);
+  if (!match) return "";
+  const host = match[1];
+  // Java URI does not extract a DNS hostname with a digit-starting final label.
+  // A dotted IPv4 literal is still valid; the URL check below validates it.
+  if (
+    /\.[0-9][a-z0-9-]*\.?$/i.test(host) &&
+    !/^(?:[0-9]+\.){3}[0-9]+$/.test(host)
+  ) {
+    return "";
   }
-  if (name === "cookie") {
-    model.cookies = model.cookies.concat(parseCookieString(header.value));
+  try {
+    const url = new URL(`http://${value}`);
+    // Do not rewrite the Host spelling or accept legacy numeric URL hosts.
+    return host[0] === "[" || url.hostname === host.toLowerCase() ? host : "";
+  } catch (error) {
+    return "";
   }
 }
 
+function applyHeader(model, header, repeated) {
+  model.headers.push(header);
+  const name = header.name.toLowerCase();
+  if (name === "host" && !repeated) {
+    model.hostOverride = header.value;
+    if (!isAsciiText(header.value)) {
+      model.domainHost = "";
+      addIssue(
+        model,
+        "NON_ASCII_HOST",
+        "The Host header contains non-ASCII characters. An exact domain condition is unavailable.",
+      );
+    } else if (header.value === "") {
+      model.domainHost = "";
+      addIssue(
+        model,
+        "EMPTY_HOST",
+        "The first Host header is empty. An exact domain condition is unavailable.",
+      );
+    } else if (model.scheme) {
+      model.domainHost = domainFromHostOverride(header.value);
+      if (!model.domainHost) {
+        addIssue(
+          model,
+          "UNSUPPORTED_HOST_OVERRIDE",
+          "The Host override cannot be represented as an exact domain condition.",
+        );
+      }
+    }
+  }
+  if (name === "cookie") {
+    model.cookies = model.cookies.concat(
+      parseCookieString(header.value, model),
+    );
+  }
+}
+
+const CURL_EMPTY_HEADER = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+;$/;
+const CURL_EMPTY_FIRST_HOST = /^(host)(?:;[ \t]*|:[ \t]+)$/i;
+
 function applyHeaders(model, headers) {
+  const isCurl = model.format === "curl";
+  const names = new Set();
+  const suppliedNames = new Set();
+  let sawCurlHost = false;
   headers.forEach((line) => {
-    const header = parseHeaderLine(line);
+    // After a Cookie semicolon, whitespace still suppresses -b, but no field is sent.
+    if (isCurl && /^cookie;[ \t]+$/i.test(line)) {
+      suppliedNames.add("cookie");
+      return;
+    }
+    // cURL handles its first Host option separately. A bare Host: suppresses
+    // it, while Host with only spaces after the colon is sent as empty.
+    const firstHost = isCurl && !sawCurlHost && /^host[:;]/i.test(line);
+    if (firstHost) sawCurlHost = true;
+    const emptyHost = firstHost && CURL_EMPTY_FIRST_HOST.exec(line);
+    const explicitEmpty = isCurl && (emptyHost || CURL_EMPTY_HEADER.test(line));
+    const header = explicitEmpty
+      ? { name: emptyHost ? emptyHost[1] : line.slice(0, -1), value: "" }
+      : parseHeaderLine(line);
     if (!header) {
       addIssue(model, "INVALID_HEADER", `Header "${line}" has no name`);
       return;
     }
-    applyHeader(model, header);
+    const name = header.name.toLowerCase();
+    suppliedNames.add(name);
+    // cURL omits colon-terminated headers with no value. A semicolon sends an empty value.
+    if (isCurl && !explicitEmpty && header.value === "") {
+      return;
+    }
+    const repeated = names.has(name);
+    if (repeated) {
+      addIssue(
+        model,
+        "REPEATED_HEADER",
+        `Header "${name}" is repeated. Header matching uses only the first value.`,
+      );
+    } else if (name !== "host" && !isAsciiText(header.value)) {
+      addIssue(
+        model,
+        "NON_ASCII_HEADER_VALUE",
+        `Header "${name}" has a non-ASCII first value. An exact header condition is unavailable.`,
+      );
+    }
+    names.add(name);
+    applyHeader(model, header, repeated);
   });
+  if (isCurl && suppliedNames.has("host") && !names.has("host")) {
+    model.domainHost = "";
+    addIssue(
+      model,
+      "HOST_OMITTED",
+      "This cURL sample suppresses the Host header. An exact domain condition is unavailable.",
+    );
+  } else if (!isCurl && model.scheme && !names.has("host")) {
+    model.domainHost = "";
+    addIssue(
+      model,
+      "MISSING_HOST",
+      "No Host header was found. An exact domain condition is unavailable.",
+    );
+  }
+  return suppliedNames;
+}
+
+const COOKIE_VALUE_TRAILING_WHITESPACE = /[ \t]+$/;
+const SIMPLE_COOKIE_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+const SIMPLE_COOKIE_VALUE = /^[\x21\x23-\x2B\x2D-\x3A\x3C-\x5B\x5D-\x7E]*$/;
+
+function keepFirstCookieValues(model, joinedInlineCookies = false) {
+  const names = new Set();
+  const repeatedNames = new Set();
+  model.cookies.forEach(({ name }) => {
+    if (names.has(name)) repeatedNames.add(name);
+    names.add(name);
+  });
+  const firstByName = new Map();
+  const ambiguous = new Set();
+  model.cookies.forEach((cookie) => {
+    const { name, value } = cookie;
+    // Whitespace after a separator is allowed; whitespace before it is part of the cookie value.
+    if (
+      (joinedInlineCookies || repeatedNames.has(name)) &&
+      COOKIE_VALUE_TRAILING_WHITESPACE.test(value)
+    ) {
+      addIssue(
+        model,
+        "COOKIE_VALUE_WHITESPACE",
+        `Cookie "${name}" has trailing whitespace before a separator. Its value is ignored.`,
+      );
+      return;
+    }
+    if (ambiguous.has(name)) return;
+    if (firstByName.has(name)) {
+      addIssue(
+        model,
+        "REPEATED_COOKIE",
+        `Cookie "${name}" is repeated. Cookie matching uses only the first recognized value.`,
+      );
+      return;
+    }
+    if (
+      repeatedNames.has(name) &&
+      (!SIMPLE_COOKIE_NAME.test(name) || !SIMPLE_COOKIE_VALUE.test(value))
+    ) {
+      // Do not promote a later value when the first pair may decode differently.
+      ambiguous.add(name);
+      addIssue(
+        model,
+        "AMBIGUOUS_COOKIE",
+        `Cookie "${name}" is repeated and its first value cannot be represented exactly. An exact cookie condition is unavailable.`,
+      );
+      return;
+    }
+    firstByName.set(name, cookie);
+  });
+  model.cookies = Array.from(firstByName.values(), ({ name, value }) => ({
+    name,
+    value: value.replace(COOKIE_VALUE_TRAILING_WHITESPACE, ""),
+  }));
 }
 
 function guardInput(input, model) {
@@ -430,14 +626,37 @@ export function parseCurl(input) {
   }
 
   applyUrl(model, options.url);
-  applyHeaders(model, options.headers);
-  options.cookies.forEach((value) => {
-    if (value.charAt(0) === "@") {
-      addIssue(model, "FILE_READ", "Reading a cookie file is not supported");
-      return;
+  const suppliedHeaders = applyHeaders(model, options.headers);
+  if (options.hasCookieFile) {
+    // File cookies can precede both inline values and explicit Cookie headers.
+    model.hasCookieFile = true;
+    model.cookies = [];
+    addIssue(
+      model,
+      "FILE_READ",
+      "Cookie conditions are unavailable with a cURL cookie file or stdin. The importer does not read either.",
+    );
+  } else if (suppliedHeaders.has("cookie")) {
+    if (options.cookies.length > 0 || options.hasUnsupportedInlineCookie) {
+      addIssue(
+        model,
+        "COOKIE_HEADER_OVERRIDE",
+        "The explicit Cookie header option overrides the cURL cookie option.",
+      );
     }
-    model.cookies = model.cookies.concat(parseCookieString(value));
-  });
+  } else if (options.hasUnsupportedInlineCookie) {
+    addIssue(
+      model,
+      "UNSUPPORTED_COOKIE_OPTION",
+      "Cookie conditions are unavailable with unsupported inline cURL cookies.",
+    );
+  } else {
+    model.cookies = parseCookieString(options.cookies.join(";"), model);
+  }
+  keepFirstCookieValues(
+    model,
+    !suppliedHeaders.has("cookie") && options.cookies.length > 1,
+  );
 
   if (options.method) {
     setMethod(model, options.method);
@@ -502,22 +721,16 @@ export function parseRawHttp(input) {
     return model;
   }
 
-  lines.forEach((line) => {
-    if (!line.trim()) {
-      return;
-    }
-    const header = parseHeaderLine(line);
-    if (!header) {
-      addIssue(model, "INVALID_HEADER", `Header "${line}" has no name`);
-      return;
-    }
-    applyHeader(model, header);
-  });
+  const suppliedHeaders = applyHeaders(
+    model,
+    lines.filter((line) => line.trim()),
+  );
+  keepFirstCookieValues(model);
 
   if (!model.host) {
     if (model.hostOverride) {
       model.host = model.hostOverride;
-    } else {
+    } else if (!suppliedHeaders.has("host")) {
       addIssue(model, "MISSING_HOST", "No Host header was found");
     }
   }
