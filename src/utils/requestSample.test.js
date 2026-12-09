@@ -52,6 +52,20 @@ it("treats a single-quoted dollar sign as literal", () => {
   expect(model.headers[0].value).toBe("a$b");
 });
 
+it("keeps literal backslashes and removes shell escapes in double quotes", () => {
+  const model = parseCurl(
+    'curl "https://api.example.com/a" -H "X-Note: C:\\work\\\\notes \\$5 \\`title\\`"',
+  );
+  expect(model.ok).toBe(true);
+  expect(model.headers[0].value).toBe("C:\\work\\notes $5 `title`");
+});
+
+it("joins a backslash-newline inside a double-quoted cURL URL", () => {
+  const model = parseCurl('curl "https://api.example.com/or\\\nders"');
+  expect(model.ok).toBe(true);
+  expect(model.path).toBe("/orders");
+});
+
 it("treats the method as GET by default and POST when inline data is present", () => {
   expect(parseCurl("curl https://api.example.com/a").method).toBe("GET");
   expect(
@@ -64,6 +78,77 @@ it("lets an explicit method override the inline data default", () => {
   expect(model.method).toBe("PUT");
   expect(model.body).toBe("x");
 });
+
+it("keeps a leading at sign in a data-raw body", () => {
+  const model = parseCurl(
+    "curl https://api.example.com/a --data-raw '@literal'",
+  );
+  expect(model.ok).toBe(true);
+  expect(model.method).toBe("POST");
+  expect(model.body).toBe("@literal");
+});
+
+it.each(["--max-time 2", "--max-time=2"])(
+  "does not interpret the value of %s as a second URL",
+  (option) => {
+    const model = parseCurl(
+      `curl ${option} -X PATCH https://api.example.com/a`,
+    );
+    expect(model.path).toBe("/a");
+    expect(model.method).toBe("PATCH");
+    expect(codes(model)).toEqual(["UNSUPPORTED_OPTION"]);
+  },
+);
+
+it("treats option-like arguments after -- as positional", () => {
+  const model = parseCurl("curl https://api.example.com/a -- -X PATCH");
+  expect(model.path).toBe("/a");
+  expect(model.method).toBe("GET");
+  expect(codes(model)).toEqual(["MULTIPLE_URLS"]);
+});
+
+it.each([
+  ["-T local.txt", "https://api.example.com/a/?x=1"],
+  ["--upload-file -", "https://api.example.com/a/"],
+  ["--upload-file .", "https://api.example.com/a/"],
+])(
+  "keeps the upload path when cURL won't append a file name: %s %s",
+  (options, url) => {
+    const model = parseCurl(`curl ${options} ${url}`);
+    expect(model.path).toBe("/a/");
+    expect(model.method).toBe("");
+    expect(codes(model)).toEqual(["UPLOAD_BODY"]);
+  },
+);
+
+it("keeps an explicit upload method when the path needs a file name", () => {
+  const model = parseCurl(
+    "curl -T local.txt -X PATCH https://api.example.com/a/",
+  );
+  expect(model.path).toBe("");
+  expect(model.method).toBe("PATCH");
+  expect(codes(model)).toEqual(["UPLOAD_BODY", "UPLOAD_PATH"]);
+});
+
+it.each([
+  ["-T '' -T local.txt", "/one/", "GET", ["UPLOAD_BODY", "MULTIPLE_URLS"]],
+  [
+    "-T local.txt -T ''",
+    "",
+    "",
+    ["UPLOAD_BODY", "MULTIPLE_URLS", "UPLOAD_PATH"],
+  ],
+])(
+  "keeps empty upload arguments in their URL slots: %s",
+  (options, path, method, issues) => {
+    const model = parseCurl(
+      `curl ${options} https://api.example.com/one/ https://api.example.com/two/`,
+    );
+    expect(model.path).toBe(path);
+    expect(model.method).toBe(method);
+    expect(codes(model)).toEqual(issues);
+  },
+);
 
 it("preserves percent-encoded and UTF-8 paths without decoding them", () => {
   const escaped = parseCurl("curl 'https://api.example.com/a%2Fb'");
