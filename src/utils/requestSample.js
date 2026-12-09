@@ -21,11 +21,19 @@
 
 export const MAX_SAMPLE_LENGTH = 64 * 1024;
 
+const CANONICAL_CURL_HTTP_URL =
+  /^https?:\/\/([^/?#\\\s]+)(\/[^?#]*)?(?=[?#]|$)/i;
+
+// RFC 3986 path separators and pchar, without decoding escapes.
+const RAW_URI_PATH = /^(?:[/A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})+$/;
+
 const NOOP_FLAGS = [
   "-s",
   "--silent",
   "-S",
   "--show-error",
+  "-f",
+  "--fail",
   "-k",
   "--insecure",
   "-L",
@@ -33,8 +41,6 @@ const NOOP_FLAGS = [
   "--compressed",
   "-v",
   "--verbose",
-  "-g",
-  "--globoff",
   "--http1.1",
   "--http2",
   "--http2-prior-knowledge",
@@ -42,17 +48,20 @@ const NOOP_FLAGS = [
 ];
 
 const UNSUPPORTED_FLAGS = {
-  "-G": ["GET_AS_QUERY", "Sending data as query parameters is not supported"],
+  "-G": [
+    "GET_AS_QUERY",
+    "Sending data as query parameters is not supported",
+    true,
+  ],
   "--get": [
     "GET_AS_QUERY",
     "Sending data as query parameters is not supported",
+    true,
   ],
-  "-I": ["HEAD_REQUEST", "HEAD requests are not supported"],
-  "--head": ["HEAD_REQUEST", "HEAD requests are not supported"],
-  "-F": ["MULTIPART_BODY", "Multipart form bodies are not supported"],
-  "--form": ["MULTIPART_BODY", "Multipart form bodies are not supported"],
-  "-T": ["UPLOAD_BODY", "Uploading a local file is not supported"],
-  "--upload-file": ["UPLOAD_BODY", "Uploading a local file is not supported"],
+  "-I": ["HEAD_REQUEST", "HEAD requests are not supported", true],
+  "--head": ["HEAD_REQUEST", "HEAD requests are not supported", true],
+  "-F": ["MULTIPART_BODY", "Multipart form bodies are not supported", true],
+  "--form": ["MULTIPART_BODY", "Multipart form bodies are not supported", true],
   "-o": ["OUTPUT_FILE", "Writing the response to a file is not supported"],
   "--output": [
     "OUTPUT_FILE",
@@ -72,6 +81,7 @@ const UNSUPPORTED_FLAGS = {
   "--data-urlencode": [
     "DATA_URLENCODE",
     "URL-encoded data options are not supported",
+    true,
   ],
 };
 
@@ -88,6 +98,26 @@ const VALUE_FLAGS = {
   "--data-raw": "data",
   "--data-ascii": "data",
   "--data-binary": "data",
+  "-T": "upload",
+  "--upload-file": "upload",
+  // Consume these arguments even though the option's effect is unsupported.
+  "-F": "unsupported",
+  "--form": "unsupported",
+  "-o": "unsupported",
+  "--output": "unsupported",
+  "-x": "unsupported",
+  "--proxy": "unsupported",
+  "-c": "unsupported",
+  "--cookie-jar": "unsupported",
+  "-u": "unsupported",
+  "--user": "unsupported",
+  "--data-urlencode": "unsupported",
+  "-A": "unsupported",
+  "--user-agent": "unsupported",
+  "-e": "unsupported",
+  "--referer": "unsupported",
+  "-m": "unsupported",
+  "--max-time": "unsupported",
 };
 
 function createModel(format) {
@@ -191,8 +221,20 @@ function tokenizeCurl(input, model) {
       if (char === '"') {
         quote = null;
       } else if (char === "\\") {
-        i += 1;
-        current += input[i] || "";
+        const next = input[i + 1];
+        if (next === "\n") {
+          i += 1;
+        } else if (
+          next === '"' ||
+          next === "\\" ||
+          next === "$" ||
+          next === "`"
+        ) {
+          i += 1;
+          current += next;
+        } else {
+          current += char;
+        }
       } else {
         if (char === "$" || char === "`") {
           addIssue(
@@ -245,10 +287,21 @@ function tokenizeCurl(input, model) {
   return tokens;
 }
 
+function isSimpleShortFlag(flag) {
+  return flag === "g" || NOOP_FLAGS.indexOf(`-${flag}`) !== -1;
+}
+
 function splitFlag(token) {
   const index = token.indexOf("=");
-  if (token.slice(0, 2) === "--" && index !== -1) {
-    return [token.slice(0, index), token.slice(index + 1)];
+  if (token.slice(0, 2) === "--") {
+    return index === -1
+      ? [token, null]
+      : [token.slice(0, index), token.slice(index + 1)];
+  }
+  const uploadIndex = token.indexOf("T", 1);
+  const prefix = token.slice(1, uploadIndex);
+  if (uploadIndex !== -1 && prefix.split("").every(isSimpleShortFlag)) {
+    return ["-T", token.slice(uploadIndex + 1) || null, prefix.includes("g")];
   }
   return [token, null];
 }
@@ -256,25 +309,54 @@ function splitFlag(token) {
 function readOptions(tokens, model) {
   const options = {
     url: "",
-    method: "",
+    method: null,
+    canInferMethod: true,
     headers: [],
     cookies: [],
     data: "",
     hasData: false,
+    firstUploadUsesFile: null,
+    globOff: false,
+    hasUnknownOption: false,
   };
-  let index = 0;
+  let index = tokens[0] === "curl" ? 1 : 0;
+  let endOfOptions = false;
 
   while (index < tokens.length) {
     const token = tokens[index];
-    const [flag, inlineValue] = splitFlag(token);
 
-    if (token === "curl") {
+    if (!endOfOptions && token === "--") {
+      endOfOptions = true;
       index += 1;
-    } else if (token.slice(0, 1) === "-" && token !== "-") {
-      if (UNSUPPORTED_FLAGS[flag]) {
-        addIssue(model, UNSUPPORTED_FLAGS[flag][0], UNSUPPORTED_FLAGS[flag][1]);
-        index += 1;
-      } else if (VALUE_FLAGS[flag]) {
+    } else if (!endOfOptions && (token === "--next" || token === "-:")) {
+      addIssue(
+        model,
+        "MULTIPLE_TRANSFERS",
+        "Only the first cURL transfer can be imported",
+      );
+      break;
+    } else if (!endOfOptions && token.slice(0, 1) === "-" && token !== "-") {
+      const [flag, inlineValue, prefixDisablesGlobbing] = splitFlag(token);
+      if (prefixDisablesGlobbing) {
+        options.globOff = true;
+      }
+      const unsupported = UNSUPPORTED_FLAGS[flag];
+      const kind = VALUE_FLAGS[flag];
+      if (unsupported) {
+        const [code, message, changesMethod] = unsupported;
+        addIssue(model, code, message);
+        if (changesMethod) {
+          options.canInferMethod = false;
+        }
+      } else if (kind === "unsupported") {
+        addIssue(
+          model,
+          "UNSUPPORTED_OPTION",
+          `Option ${flag} is not supported`,
+        );
+      }
+
+      if (kind) {
         let value = inlineValue;
         if (value === null) {
           index += 1;
@@ -282,29 +364,41 @@ function readOptions(tokens, model) {
         }
         if (value === null || value === undefined) {
           addIssue(model, "MISSING_VALUE", `Option ${flag} has no value`);
+          options.method = null;
+          options.canInferMethod = false;
         } else if (
           value.charAt(0) === "@" &&
-          (VALUE_FLAGS[flag] === "data" || VALUE_FLAGS[flag] === "cookie")
+          ((kind === "data" && flag !== "--data-raw") || kind === "cookie")
         ) {
           addIssue(model, "FILE_READ", `Option ${flag} reads a local file`);
-        } else {
-          storeOption(options, VALUE_FLAGS[flag], value, model);
+          if (kind === "data") {
+            options.canInferMethod = false;
+          }
+        } else if (kind !== "unsupported") {
+          storeOption(options, kind, value, model);
         }
         index += 1;
-      } else if (NOOP_FLAGS.indexOf(flag) !== -1) {
+      } else if (
+        inlineValue === null &&
+        (flag === "-g" || flag === "--globoff" || flag === "--no-globoff")
+      ) {
+        options.globOff = flag !== "--no-globoff";
+        index += 1;
+      } else if (unsupported || NOOP_FLAGS.indexOf(flag) !== -1) {
         index += 1;
       } else if (
         flag.slice(0, 2) !== "--" &&
         flag.length > 2 &&
-        flag
-          .slice(1)
-          .split("")
-          .every((item) => NOOP_FLAGS.indexOf(`-${item}`) !== -1)
+        flag.slice(1).split("").every(isSimpleShortFlag)
       ) {
+        if (flag.includes("g")) {
+          options.globOff = true;
+        }
         index += 1;
       } else {
         addIssue(model, "UNKNOWN_OPTION", `Option ${flag} is not supported`);
-        index += 1;
+        options.hasUnknownOption = true;
+        break;
       }
     } else {
       storeOption(options, "url", token, model);
@@ -335,6 +429,16 @@ function storeOption(options, kind, value, model) {
   } else if (kind === "data") {
     options.data = options.hasData ? `${options.data}&${value}` : value;
     options.hasData = true;
+  } else if (kind === "upload") {
+    const uploads = value !== "";
+    if (uploads) {
+      addIssue(model, "UPLOAD_BODY", "Uploading a local file is not supported");
+    }
+    if (options.firstUploadUsesFile === null) {
+      // The first upload argument belongs to the first URL, even when empty.
+      options.firstUploadUsesFile = uploads && value !== "-" && value !== ".";
+      options.canInferMethod = options.canInferMethod && !uploads;
+    }
   }
 }
 
@@ -364,7 +468,49 @@ function applyUrl(model, rawUrl) {
     return;
   }
   model.scheme = parsed.protocol.replace(":", "");
-  model.host = parsed.hostname;
+  if (model.format === "curl") {
+    const parts = CANONICAL_CURL_HTTP_URL.exec(rawUrl);
+    if (!parts) {
+      addIssue(
+        model,
+        "NONCANONICAL_URL",
+        "Use http:// or https:// with a host to import URL conditions",
+      );
+      return;
+    }
+    const [, authority, path = "/"] = parts;
+    const host = authority
+      .slice(authority.lastIndexOf("@") + 1)
+      .replace(/:\d*$/, "");
+    // The browser's normalized path does not prove what cURL sends.
+    if (path !== parsed.pathname) {
+      addIssue(
+        model,
+        "URL_NORMALIZATION",
+        "URL conditions are unavailable when the browser changes the request path",
+      );
+      return;
+    }
+    if (!RAW_URI_PATH.test(path)) {
+      addIssue(
+        model,
+        "UNREPRESENTABLE_PATH",
+        "cURL sends a path that cannot be represented as a URI without percent-encoding",
+      );
+      return;
+    }
+    if (host === parsed.hostname) {
+      model.host = parsed.hostname;
+    } else {
+      addIssue(
+        model,
+        "URL_HOST_NORMALIZATION",
+        "The domain condition is unavailable when the browser changes the URL host",
+      );
+    }
+  } else {
+    model.host = parsed.hostname;
+  }
   model.path = parsed.pathname || "/";
   const hashIndex = rawUrl.indexOf("#");
   const searchIndex = rawUrl.indexOf("?");
@@ -416,20 +562,48 @@ function guardInput(input, model) {
   return true;
 }
 
+function hasCurlUrlGlob(url) {
+  // cURL leaves an IPv6 host and literal [] alone when globbing is enabled.
+  const withoutIpv6Host = url.replace(
+    /^https?:\/\/(?:[^/?#@]*@)?\[[0-9a-f:.]*:[0-9a-f:.]*\](?=[:/?#]|$)/i,
+    "",
+  );
+  const withoutLiteralBrackets = withoutIpv6Host.replace(/\\?\[\]/g, (pair) =>
+    pair === "[]" ? "" : pair,
+  );
+  return /[{}[\]]/.test(withoutLiteralBrackets);
+}
+
 export function parseCurl(input) {
   const model = createModel("curl");
+  model.method = "";
   if (!guardInput(input, model)) {
     return model;
   }
   const tokens = tokenizeCurl(input, model);
   const options = readOptions(tokens, model);
 
+  if (options.hasUnknownOption) {
+    return model;
+  }
   if (!options.url) {
     addIssue(model, "MISSING_URL", "No request URL was found");
     return model;
   }
 
-  applyUrl(model, options.url);
+  const urlHasGlob =
+    !options.globOff &&
+    CANONICAL_CURL_HTTP_URL.test(options.url) &&
+    hasCurlUrlGlob(options.url);
+  if (urlHasGlob) {
+    addIssue(
+      model,
+      "URL_GLOB",
+      "URL conditions are unavailable for cURL URL globs",
+    );
+  } else {
+    applyUrl(model, options.url);
+  }
   applyHeaders(model, options.headers);
   options.cookies.forEach((value) => {
     if (value.charAt(0) === "@") {
@@ -439,14 +613,29 @@ export function parseCurl(input) {
     model.cookies = model.cookies.concat(parseCookieString(value));
   });
 
-  if (options.method) {
-    setMethod(model, options.method);
-  } else {
-    setMethod(model, options.hasData ? "POST" : "GET");
+  if (model.scheme || urlHasGlob) {
+    if (options.method !== null) {
+      setMethod(model, options.method);
+    } else if (options.canInferMethod) {
+      setMethod(model, options.hasData ? "POST" : "GET");
+    }
+  }
+  // A query keeps cURL from appending the upload file name to the URL.
+  if (
+    options.firstUploadUsesFile &&
+    model.path.endsWith("/") &&
+    !model.query.length
+  ) {
+    model.path = "";
+    addIssue(
+      model,
+      "UPLOAD_PATH",
+      "cURL appends the file name to this upload URL",
+    );
   }
   model.body = options.data;
 
-  if (model.hostOverride && model.hostOverride !== model.host) {
+  if (model.host && model.hostOverride && model.hostOverride !== model.host) {
     addIssue(
       model,
       "HOST_OVERRIDE",
