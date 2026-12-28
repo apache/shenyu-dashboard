@@ -68,7 +68,7 @@ beforeEach(() => {
     .forEach((fn) => fn.mockReset().mockResolvedValue({ code: 200 }));
   api.getAiProxyApiKeys.mockResolvedValue({
     code: 200,
-    data: { dataList: [row], totalCount: 30 },
+    data: { dataList: [row], page: { totalCount: 30, totalPage: 3 } },
   });
 });
 async function setup(overrides = {}) {
@@ -175,6 +175,48 @@ it("ignores a previous selector's delayed response", async () => {
     replies[0]({ code: 200, data: { dataList: [row], totalCount: 1 } }),
   );
   expect(screen.getByText("synthetic-new", { exact: true })).toBeTruthy();
+  expect(screen.queryByText(row.proxyApiKey, { exact: true })).toBeNull();
+});
+it("loads the next page using the CommonPager total", async () => {
+  await setup();
+  api.getAiProxyApiKeys.mockResolvedValueOnce({
+    code: 200,
+    data: {
+      dataList: [{ ...row, id: "key-two", proxyApiKey: "synthetic-proxy-two" }],
+      page: { totalCount: 30, totalPage: 3 },
+    },
+  });
+  fireEvent.click(screen.getByLabelText("Next"));
+  await screen.findByText("synthetic-proxy-two", { exact: true });
+  expect(api.getAiProxyApiKeys).toHaveBeenLastCalledWith({
+    selectorId: "selector-one",
+    namespaceId: "ns-one",
+    currentPage: 2,
+    pageSize: 10,
+    proxyApiKey: undefined,
+  });
+  expect(screen.queryByText(row.proxyApiKey, { exact: true })).toBeNull();
+});
+it("prefers a zero CommonPager count over the flat total after a search", async () => {
+  api.getAiProxyApiKeys.mockResolvedValueOnce({
+    code: 200,
+    data: { dataList: [row], totalCount: 30 },
+  });
+  await setup();
+  expect(screen.getByLabelText("Next")).toBeTruthy();
+  api.getAiProxyApiKeys.mockResolvedValueOnce({
+    code: 200,
+    data: {
+      dataList: [],
+      page: { totalCount: 0, totalPage: 0 },
+      totalCount: 30,
+    },
+  });
+  fireEvent.change(screen.getByPlaceholderText("proxyApiKey"), {
+    target: { value: "no-match" },
+  });
+  search();
+  await waitFor(() => expect(screen.queryByLabelText("Next")).toBeNull());
   expect(screen.queryByText(row.proxyApiKey, { exact: true })).toBeNull();
 });
 it("changes page size with one first-page request", async () => {
