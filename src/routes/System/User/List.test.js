@@ -53,17 +53,23 @@ const users = [
   { id: "root", key: "root", userName: "admin", enabled: true },
   { id: "member", key: "member", userName: "member", enabled: true },
 ];
-function setup() {
-  const dispatch = jest.fn();
-  render(
+const other = { id: "other", key: "other", userName: "other", enabled: true };
+
+function page(dispatch, userList = users, userName = "") {
+  return (
     <Manage
-      manage={{ userList: users, total: 30 }}
+      manage={{ userList, total: 30, latestQuery: { userName } }}
       role={{ allRoles: [{ id: "reader", roleName: "Reader" }] }}
       loading={false}
       language="en-US"
       dispatch={dispatch}
-    />,
+    />
   );
+}
+
+function setup() {
+  const dispatch = jest.fn();
+  render(page(dispatch));
   return dispatch;
 }
 
@@ -138,6 +144,55 @@ it("queries by user name on submit and changes pages once", () => {
     expect.objectContaining({
       type: "manage/fetch",
       payload: expect.objectContaining({ currentPage: 2 }),
+    }),
+  );
+});
+
+it("drops checked users and the old confirmation on a new search", () => {
+  const dispatch = jest.fn();
+  const { rerender } = render(page(dispatch));
+  const selectAll = () => fireEvent.click(screen.getAllByRole("checkbox")[0]);
+  const remove = () =>
+    fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+  selectAll();
+  remove();
+  expect(screen.getByText("SHENYU.COMMON.SURE")).toBeTruthy();
+
+  fireEvent.change(screen.getByPlaceholderText("SHENYU.SYSTEM.USER.NAME"), {
+    target: { value: "other" },
+  });
+  expect(screen.queryByText("SHENYU.COMMON.SURE")).toBeNull();
+  const member = screen.getByText("member", { exact: true }).closest("tr");
+  expect(within(member).getByRole("checkbox").checked).toBe(false);
+
+  // The previous results are still visible until the form is submitted.
+  selectAll();
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.SEARCH"));
+  rerender(page(dispatch, [other], "other"));
+  selectAll();
+  remove();
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      type: "manage/delete",
+      payload: { list: ["other"] },
+    }),
+  );
+});
+
+it("keeps checked users across pages of the same search", () => {
+  const dispatch = jest.fn();
+  const { rerender } = render(page(dispatch));
+  fireEvent.click(screen.getAllByRole("checkbox")[0]);
+  fireEvent.click(screen.getByLabelText("Next"));
+  rerender(page(dispatch, [other]));
+  fireEvent.click(screen.getAllByRole("checkbox")[0]);
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      type: "manage/delete",
+      payload: { list: ["member", "other"] },
     }),
   );
 });

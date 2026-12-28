@@ -57,6 +57,17 @@ export default class Manage extends Component {
     this.getAllRoles();
   }
 
+  componentDidUpdate(prevProps) {
+    // A row can still be checked after typing and before submitting the form.
+    if (
+      this.state.selectedRowKeys.length &&
+      prevProps.manage.latestQuery?.userName !==
+        this.props.manage.latestQuery?.userName
+    ) {
+      this.setState({ selectedRowKeys: [] });
+    }
+  }
+
   onSelectChange = (selectedRowKeys) => {
     this.setState({ selectedRowKeys });
   };
@@ -157,7 +168,7 @@ export default class Manage extends Component {
 
   searchOnchange = (e) => {
     const userName = e.target.value;
-    this.setState({ userName });
+    this.setState({ userName, selectedRowKeys: [] });
   };
 
   searchClick = () => {
@@ -396,6 +407,7 @@ export default class Manage extends Component {
             <AuthButton perms="system:manager:delete">
               {({ icon }) => (
                 <Popconfirm
+                  key={JSON.stringify([userName, selectedRowKeys])}
                   title={getIntlContent("SHENYU.COMMON.DELETE")}
                   position="bottom"
                   motion={false}
