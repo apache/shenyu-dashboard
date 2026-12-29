@@ -50,6 +50,8 @@ import editor from "./Editor.module.less";
 import styles from "../index.module.less";
 import { getIntlContent } from "../../../utils/IntlUtils";
 import SelectorCopy from "./SelectorCopy";
+import ImportConditionsModal from "./ImportConditionsModal";
+import { mergeConditions } from "../../../utils/conditionDraft";
 import {
   findKeyByValue,
   formatDate,
@@ -131,6 +133,7 @@ class AddModal extends Component {
       configPropsJson: {},
       selectedDiscoveryValue: "local",
       showDiscoveryImportModal: false,
+      importVisible: false,
       importedDiscoveryId: "",
     };
 
@@ -191,6 +194,13 @@ class AddModal extends Component {
       return;
     }
     this.submitForm(e);
+  };
+
+  handleImportApply = (conditions) => {
+    this.setState(({ selectorConditions }) => ({
+      selectorConditions: mergeConditions(selectorConditions, conditions),
+      importVisible: false,
+    }));
   };
 
   handleAdd = () => {
@@ -1208,6 +1218,12 @@ class AddModal extends Component {
                 >
                   {getIntlContent("SHENYU.RULE.ADD_CONDITION")}
                 </Button>
+                <Button
+                  htmlType="button"
+                  onClick={() => this.setState({ importVisible: true })}
+                >
+                  {getIntlContent("SHENYU.RULE.IMPORT_REQUEST")}
+                </Button>
               </div>
             </Item>
           </>
@@ -1625,6 +1641,12 @@ class AddModal extends Component {
             )
           }
         </Form>
+        <ImportConditionsModal
+          requirePath
+          visible={this.state.importVisible}
+          onCancel={() => this.setState({ importVisible: false })}
+          onApply={this.handleImportApply}
+        />
       </Modal>
     );
   }

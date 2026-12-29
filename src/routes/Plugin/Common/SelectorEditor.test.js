@@ -22,6 +22,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { fetchMatchingConditions } from "../../../services/api";
 import Form from "../../../components/ui/Form";
@@ -248,4 +249,127 @@ it("keeps the custom gateway's field name for an unregistered descriptor and rep
     stored,
     { ...broken, paramName: "/" },
   ]);
+});
+
+function openRequestImport(sample) {
+  fireEvent.click(
+    screen.getByRole("button", { name: "SHENYU.RULE.IMPORT_REQUEST" }),
+  );
+  const dialog = within(
+    screen.getByRole("dialog", { name: "Import from cURL or HTTP request" }),
+  );
+  fireEvent.change(dialog.getByLabelText("Request sample"), {
+    target: { value: sample },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "Parse" }));
+  return dialog;
+}
+
+it("appends selected cURL conditions without submitting or changing selector options", async () => {
+  const existing = {
+    paramType: "header",
+    operator: "=",
+    paramName: "X-Existing",
+    paramValue: "keep",
+  };
+  const form = mount({
+    type: 1,
+    matchMode: 1,
+    sort: 7,
+    selectorConditions: [existing],
+  });
+  form.resolve([[{ field: "count", label: "Count", dataType: 1, value: 3 }]]);
+  const dialog = openRequestImport(
+    "curl 'https://api.example.com/orders/123' -H 'X-Tenant: trial' -H 'Authorization: Bearer example'",
+  );
+  expect(dialog.getByRole("checkbox", { name: "Request path" }).checked).toBe(
+    true,
+  );
+  expect(dialog.getByRole("checkbox", { name: "HTTP method" }).checked).toBe(
+    true,
+  );
+  const header = dialog.getByRole("checkbox", { name: /^Header X-Tenant$/i });
+  expect(header.checked).toBe(false);
+  expect(
+    dialog.getByRole("checkbox", { name: /^Header Authorization$/i }).checked,
+  ).toBe(false);
+  fireEvent.click(header);
+  fireEvent.click(dialog.getByRole("button", { name: "Apply selected" }));
+
+  expect(form.handleOk).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await waitFor(() => expect(form.handleOk).toHaveBeenCalledTimes(1));
+  const [payload] = form.handleOk.mock.calls[0];
+  expect(payload).toMatchObject({ matchMode: "1", sort: 7 });
+  expect(JSON.parse(payload.handle)).toEqual({ count: 3 });
+  expect(payload.selectorConditions).toEqual([
+    existing,
+    {
+      paramType: "uri",
+      operator: "=",
+      paramName: "/",
+      paramValue: "/orders/123",
+    },
+    {
+      paramType: "req_method",
+      operator: "=",
+      paramName: "/",
+      paramValue: "GET",
+    },
+    {
+      paramType: "header",
+      operator: "=",
+      paramName: "X-Tenant",
+      paramValue: "trial",
+    },
+  ]);
+});
+
+it("applies raw HTTP over the untouched condition row", async () => {
+  const form = mount({ type: 1, matchMode: 0 });
+  form.resolve([]);
+  const dialog = openRequestImport(
+    "POST /orders HTTP/1.1\nHost: api.example.com\n\n",
+  );
+  fireEvent.click(dialog.getByRole("button", { name: "Apply selected" }));
+  expect(form.handleOk).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await waitFor(() => expect(form.handleOk).toHaveBeenCalledTimes(1));
+  expect(form.handleOk.mock.calls[0][0].selectorConditions).toEqual([
+    { paramType: "uri", operator: "=", paramName: "/", paramValue: "/orders" },
+    {
+      paramType: "req_method",
+      operator: "=",
+      paramName: "/",
+      paramValue: "POST",
+    },
+  ]);
+});
+
+it("leaves saved conditions intact after cancel and disables applying invalid input", async () => {
+  const stored = {
+    paramType: "header",
+    operator: "=",
+    paramName: "X-Tenant",
+    paramValue: "keep",
+  };
+  const form = mount({ type: 1, matchMode: 0, selectorConditions: [stored] });
+  form.resolve([]);
+  const parsed = openRequestImport("curl https://api.example.com/ignored");
+  fireEvent.click(parsed.getByRole("button", { name: "Cancel" }));
+
+  const invalid = openRequestImport("not-a-request");
+  expect(
+    invalid.getByText("This sample is only partly supported"),
+  ).toBeTruthy();
+  const apply = invalid.getByRole("button", { name: "Apply selected" });
+  expect(apply.disabled).toBe(true);
+  fireEvent.click(apply);
+  fireEvent.click(invalid.getByRole("button", { name: "Cancel" }));
+
+  expect(form.handleOk).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await waitFor(() => expect(form.handleOk).toHaveBeenCalledTimes(1));
+  expect(form.handleOk.mock.calls[0][0].selectorConditions).toEqual([stored]);
 });
