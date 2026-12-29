@@ -105,6 +105,51 @@ it("retains zero, false and flags when saving a structured selector", async () =
     flag: "false",
   });
 });
+it.each([0, 1, 2])(
+  "removes Dubbo upstream %i and saves the remaining addresses and weights",
+  async (index) => {
+    const form = mount({
+      pluginId: "6",
+      pluginName: "dubbo",
+      multiSelectorHandle: true,
+    });
+    const rows = [
+      { url: "a.example:20880", weight: 0 },
+      { url: "b.example:20880", weight: 50 },
+      { url: "c.example:20880", weight: 100 },
+    ];
+    form.resolve(
+      rows.map(({ url, weight }) => [
+        { field: "url", label: "URL", dataType: 2, value: url },
+        { field: "weight", label: "Weight", dataType: 1, value: weight },
+      ]),
+    );
+    fireEvent.change(screen.getByDisplayValue(rows[2].url), {
+      target: { value: "edited.example:20880" },
+    });
+    rows[2].url = "edited.example:20880";
+    const submit = screen.getByRole("button", { name: "SHENYU.COMMON.SURE" });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "SHENYU.COMMON.DELETE.NAME" })[
+        index
+      ],
+    );
+    const buttons = await screen.findAllByRole("button", {
+      name: "SHENYU.COMMON.SURE",
+    });
+    fireEvent.click(buttons.find((button) => button !== submit));
+    const remaining = rows.filter((_, position) => position !== index);
+    expect(
+      screen.getAllByDisplayValue(/:20880$/).map((input) => input.value),
+    ).toEqual(remaining.map((row) => row.url));
+    fireEvent.click(submit);
+    await waitFor(() => expect(form.handleOk).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(form.handleOk.mock.calls[0][0].handle)).toEqual(
+      remaining,
+    );
+  },
+);
+
 it("saves an upstream row independently of the parent selector form", async () => {
   const h = mount({
     pluginId: "5",
