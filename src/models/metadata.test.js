@@ -15,7 +15,10 @@
  * limitations under the License.
  */
 
+import { runSaga } from "redux-saga";
+import * as effects from "redux-saga/effects";
 import model from "./metadata";
+import { getAllMetadata } from "../services/api";
 
 jest.mock("../services/api", () => ({
   addMetadata: jest.fn(),
@@ -50,41 +53,74 @@ it("preserves the path filter when reloading metadata", () => {
   expect(generator.next().done).toBe(true);
 });
 
-it.each(["namespace-1", "namespace-2"])(
-  "only saves a page response while its namespace remains active (%s)",
-  (currentNamespaceId) => {
-    const payload = {
-      namespaceId: "namespace-1",
-      path: "",
-      currentPage: 1,
-      pageSize: 12,
-    };
-    const response = {
-      code: 200,
-      data: {
-        page: { totalCount: 1 },
-        dataList: [{ id: "record-1", path: "/example" }],
-      },
-    };
-    const save = jest.fn((action) => action);
-    const effects = {
-      call: () => response,
-      put: save,
-      select: (read) => read({ global: { currentNamespaceId } }),
-    };
-    const request = model.effects.fetch({ payload }, effects);
-    let step = request.next();
-    while (!step.done) step = request.next(step.value);
-    if (currentNamespaceId === payload.namespaceId) {
-      expect(save).toHaveBeenCalledWith({
-        type: "saveUsers",
-        payload: {
-          total: 1,
-          dataList: [{ id: "record-1", key: "record-1", path: "/example" }],
-        },
-      });
-    } else {
-      expect(save).not.toHaveBeenCalled();
-    }
-  },
-);
+function setup() {
+  const state = {
+    global: { currentNamespaceId: "namespace-1" },
+    metadata: model.state,
+  };
+  const environment = {
+    getState: () => state,
+    dispatch(action) {
+      state.metadata = model.reducers[action.type](state.metadata, action);
+    },
+  };
+  function fetchPage(path, namespaceId = "namespace-1") {
+    const payload = { namespaceId, path, currentPage: 1, pageSize: 12 };
+    return runSaga(environment, model.effects.fetch, { payload }, effects).done;
+  }
+  return { state, fetchPage };
+}
+
+function response(path, totalCount = 1) {
+  return {
+    code: 200,
+    data: { page: { totalCount }, dataList: [{ id: "record-1", path }] },
+  };
+}
+
+it("keeps the latest metadata rows and total when searches finish out of order", async () => {
+  const { state, fetchPage } = setup();
+  const first = Promise.withResolvers();
+  const second = Promise.withResolvers();
+  getAllMetadata
+    .mockReturnValueOnce(first.promise)
+    .mockReturnValueOnce(second.promise);
+
+  const older = fetchPage("/order");
+  const newer = fetchPage("/orders");
+  second.resolve(response("/orders"));
+  await newer;
+  const expected = {
+    userList: [{ id: "record-1", key: "record-1", path: "/orders" }],
+    total: 1,
+  };
+  expect(state.metadata).toMatchObject(expected);
+
+  first.resolve(response("/order-history", 20));
+  await older;
+  expect(state.metadata).toMatchObject(expected);
+});
+
+it("ignores a page response after switching namespaces", async () => {
+  const { state, fetchPage } = setup();
+  const pending = Promise.withResolvers();
+  getAllMetadata.mockReturnValueOnce(pending.promise);
+  const request = fetchPage("/orders");
+  state.global.currentNamespaceId = "namespace-2";
+  pending.resolve(response("/orders"));
+  await request;
+  expect(state.metadata.userList).toEqual([]);
+  expect(state.metadata.total).toBe(0);
+});
+
+it("keeps the active search when a previous namespace triggers a late reload", async () => {
+  const { state, fetchPage } = setup();
+  const pending = Promise.withResolvers();
+  getAllMetadata.mockReturnValueOnce(pending.promise);
+  const request = fetchPage("/orders");
+  await fetchPage("", "namespace-2");
+  expect(getAllMetadata).toHaveBeenCalledTimes(1);
+  pending.resolve(response("/orders"));
+  await request;
+  expect(state.metadata.userList[0].path).toBe("/orders");
+});
