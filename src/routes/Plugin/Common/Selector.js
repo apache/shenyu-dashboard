@@ -246,14 +246,29 @@ class AddModal extends Component {
   };
 
   handleDeleteHandle = (index) => {
-    let { pluginHandleList } = this.state;
+    const { pluginHandleList } = this.state;
     if (pluginHandleList.length === 1) {
       message.destroy();
       message.error(getIntlContent("SHENYU.PLUGIN.HANDLE.TIP"));
-    } else {
-      pluginHandleList.splice(index, 1);
-      this.setState({ pluginHandleList });
+      return;
     }
+
+    // Field names include the row index. Move live edits with each surviving row.
+    const { form } = this.props;
+    const values = form.getFieldsValue();
+    const shifted = {};
+    pluginHandleList.slice(index + 1).forEach((row, offset) => {
+      const target = index + offset;
+      row.forEach(({ field }) => {
+        shifted[field + target] = values[field + (target + 1)];
+      });
+    });
+    if (index < pluginHandleList.length - 1) form.setFieldsValue(shifted);
+    this.setState({
+      pluginHandleList: pluginHandleList.filter(
+        (_, position) => position !== index,
+      ),
+    });
   };
 
   handleOptions() {
