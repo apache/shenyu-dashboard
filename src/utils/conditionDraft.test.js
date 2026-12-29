@@ -224,6 +224,127 @@ it("appends to existing conditions without changing them", () => {
   expect(merged[1]).toEqual(additions[0]);
 });
 
+it("compares all four condition fields and leaves existing rows in place", () => {
+  const condition = {
+    paramType: "query",
+    operator: "=",
+    paramName: "tenant",
+    paramValue: "gray",
+  };
+  const existing = [condition, { ...condition, id: "saved-duplicate" }];
+  const distinct = [
+    { ...condition, paramType: "header" },
+    { ...condition, operator: "match" },
+    { ...condition, paramName: "region" },
+    { ...condition, paramValue: "blue" },
+  ];
+  const additions = [{ ...condition }, ...distinct, { ...distinct[0] }];
+  expect(mergeConditions(existing, additions)).toEqual([
+    ...existing,
+    ...distinct,
+  ]);
+});
+
+it("folds ASCII header names without folding other condition fields", () => {
+  const header = {
+    paramType: "header",
+    operator: "=",
+    paramName: "X-Version",
+    paramValue: "v2",
+  };
+  const legacyHeader = { ...header, paramName: "X-\u212a" };
+  const query = { ...header, paramType: "query", paramName: "Tenant" };
+  const cookie = { ...header, paramType: "cookie", paramName: "Session" };
+  const saved = { ...header, id: "saved-header" };
+  const existing = [saved, legacyHeader, query, cookie];
+  const lowerCaseHeader = { ...header, paramName: "x-version" };
+  const distinct = [
+    { ...lowerCaseHeader, paramValue: "V2" },
+    { ...lowerCaseHeader, operator: "match" },
+    { ...lowerCaseHeader, paramName: "x-k" },
+    { ...query, paramName: "tenant" },
+    { ...cookie, paramName: "session" },
+  ];
+  const merged = mergeConditions(existing, [lowerCaseHeader, ...distinct]);
+  expect(merged).toEqual([...existing, ...distinct]);
+  expect(merged[0]).toBe(saved);
+});
+
+it("ignores the hidden value only when comparing isBlank conditions", () => {
+  const saved = {
+    id: "saved-blank",
+    paramType: "query",
+    operator: "isBlank",
+    paramName: "tenant",
+    paramValue: "previous value",
+  };
+  const blank = {
+    paramType: "query",
+    operator: "isBlank",
+    paramName: "tenant",
+    paramValue: "",
+  };
+  const different = [
+    { ...blank, paramName: "Tenant" },
+    { ...blank, paramType: "cookie" },
+    { ...blank, operator: "=", paramValue: saved.paramValue },
+  ];
+  const merged = mergeConditions([saved], [blank, ...different]);
+  expect(merged).toEqual([saved, ...different]);
+  expect(merged[0]).toBe(saved);
+});
+
+it("compares exact URI conditions by path despite different stored names", () => {
+  const exact = {
+    paramType: "uri",
+    operator: "=",
+    paramName: "/",
+    paramValue: "/orders/123",
+  };
+  const saved = { ...exact, id: "saved-path", paramName: "path" };
+  const pattern = {
+    ...saved,
+    id: "saved-pattern",
+    operator: "pathPattern",
+  };
+  const differentCase = { ...exact, paramValue: "/Orders/123" };
+  const merged = mergeConditions([saved, pattern], [exact, differentCase]);
+  expect(merged).toEqual([saved, pattern, differentCase]);
+  expect(merged[0]).toBe(saved);
+  expect(mergeConditions([pattern], [exact])).toEqual([pattern, exact]);
+});
+
+it("skips equality values that Admin saves identically", () => {
+  const saved = {
+    paramType: "query",
+    operator: "=",
+    paramName: "tenant",
+    paramValue: "gray",
+  };
+  const savedPattern = { ...saved, operator: "match" };
+  const different = [
+    { ...saved, paramValue: "\u00a0gray\u00a0" },
+    { ...savedPattern, paramValue: " gray " },
+  ];
+  const padded = { ...saved, paramValue: " \tgray " };
+  expect(
+    mergeConditions([saved, savedPattern], [padded, ...different]),
+  ).toEqual([saved, savedPattern, ...different]);
+});
+
+it("keeps distinct conditions when a query name or value contains a null character", () => {
+  const query = [
+    { name: "tenant\u0000region", value: "gray" },
+    { name: "tenant", value: "region\u0000gray" },
+  ];
+  const drafts = buildConditionDrafts({ ...request, query });
+  const first = toConditions(drafts, ["query:0"]);
+  const second = toConditions(drafts, ["query:1"]);
+  expect(first).toHaveLength(1);
+  expect(second).toHaveLength(1);
+  expect(mergeConditions(first, second)).toEqual([...first, ...second]);
+});
+
 it("keeps a real uri condition instead of treating it as default", () => {
   const existing = [
     { paramType: "uri", operator: "match", paramName: "/", paramValue: "/a" },
