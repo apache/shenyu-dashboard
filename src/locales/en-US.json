@@ -215,6 +215,8 @@
   "SHENYU.PLUGIN.SEARCH.TOOL.NAME": "ToolName",
   "SHENYU.PLUGIN.SEARCH.RULE.COPY": "Copy Rule",
   "SHENYU.SELECTOR.NAME": "Selector",
+  "SHENYU.SELECTOR.HANDLE.LOADING": "Loading selector fields…",
+  "SHENYU.SELECTOR.HANDLE.LOAD.FAILED": "Unable to load selector fields.",
   "SHENYU.SERVER.NAME": "Server",
   "SHENYU.SELECTOR.COPY": "Copy Selector",
   "SHENYU.SELECTOR.CONTINUE": "Continued",

@@ -24,12 +24,19 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { fetchMatchingConditions } from "../../../services/api";
+import { runSaga } from "redux-saga";
+import * as effects from "redux-saga/effects";
+import {
+  fetchMatchingConditions,
+  fetchPluginHandleByPluginId,
+} from "../../../services/api";
+import pluginHandle from "../../../models/pluginHandle";
 import Form from "../../../components/ui/Form";
 import ConnectedSelector from "./Selector";
 
 jest.mock("../../../services/api", () => ({
   fetchMatchingConditions: jest.fn(() => Promise.resolve(null)),
+  fetchPluginHandleByPluginId: jest.fn(),
 }));
 jest.mock("./SelectorCopy", () => () => null);
 jest.mock("../Discovery/DiscoveryLookupModal", () => () => null);
@@ -78,6 +85,104 @@ function mount(extra = {}) {
   );
   return { handleOk, resolve: (fields) => act(() => callback(fields)) };
 }
+
+const dubboHandle = JSON.stringify([{ url: "alpha.example:20880" }]);
+
+function mountDubbo(handle = dubboHandle) {
+  return mount({
+    pluginId: "6",
+    pluginName: "dubbo",
+    multiSelectorHandle: true,
+    handle,
+    dispatch(action) {
+      if (action.type === "pluginHandle/fetchByPluginId") {
+        return runSaga(
+          {},
+          pluginHandle.effects.fetchByPluginId,
+          action,
+          effects,
+        ).done;
+      }
+    },
+  });
+}
+
+it("blocks Dubbo saves until the fields load and then submits the edited upstream", async () => {
+  let finish;
+  fetchPluginHandleByPluginId.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const { handleOk } = mountDubbo();
+  const name = screen.getByDisplayValue("fixture");
+  fireEvent.change(name, { target: { value: "renamed" } });
+  const save = screen.getByRole("button", { name: "SHENYU.COMMON.SURE" });
+  await act(async () => {
+    fireEvent.click(save);
+    fireEvent.submit(name.form);
+  });
+  expect(handleOk).not.toHaveBeenCalled();
+  expect(save.disabled).toBe(true);
+
+  await act(async () => {
+    finish({ code: 200, data: [{ field: "url", label: "URL", dataType: 2 }] });
+  });
+  fireEvent.change(screen.getByDisplayValue("alpha.example:20880"), {
+    target: { value: "beta.example:20880" },
+  });
+  fireEvent.click(save);
+  await waitFor(() => expect(handleOk).toHaveBeenCalledTimes(1));
+  expect(handleOk.mock.calls[0][0]).toMatchObject({
+    name: "renamed",
+    handle: JSON.stringify([{ url: "beta.example:20880" }]),
+  });
+});
+
+it.each([
+  ["an application error", () => Promise.resolve({ code: 500 })],
+  ["a network error", () => Promise.reject(new Error("offline"))],
+])(
+  "keeps Dubbo saves blocked after %s and preserves the upstream when retry returns no fields",
+  async (_, fail) => {
+    fetchPluginHandleByPluginId
+      .mockImplementationOnce(fail)
+      .mockResolvedValueOnce({ code: 200, data: [] });
+    const { handleOk } = mountDubbo();
+    const name = screen.getByDisplayValue("fixture");
+    fireEvent.change(name, { target: { value: "renamed" } });
+    const save = screen.getByRole("button", { name: "SHENYU.COMMON.SURE" });
+    await screen.findByRole("alert");
+    expect(save.disabled).toBe(true);
+    await act(async () => {
+      fireEvent.submit(name.form);
+    });
+    expect(handleOk).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "SHENYU.COMMON.PAGE.RETRY" }),
+    );
+    await waitFor(() => expect(save.disabled).toBe(false));
+    fireEvent.click(save);
+    await waitFor(() => expect(handleOk).toHaveBeenCalledTimes(1));
+    expect(handleOk.mock.calls[0][0]).toMatchObject({
+      name: "renamed",
+      handle: dubboHandle,
+    });
+  },
+);
+
+it("allows a new multi-handle selector with no field definitions", async () => {
+  fetchPluginHandleByPluginId.mockResolvedValueOnce({ code: 200, data: [] });
+  const { handleOk } = mountDubbo("");
+  const save = screen.getByRole("button", { name: "SHENYU.COMMON.SURE" });
+  await waitFor(() => expect(save.disabled).toBe(false));
+  fireEvent.click(save);
+  await waitFor(() => expect(handleOk).toHaveBeenCalledTimes(1));
+  expect(handleOk.mock.calls[0][0].handle).toBe("[]");
+});
+
 it("retains zero, false and flags when saving a structured selector", async () => {
   const h = mount();
   h.resolve([
