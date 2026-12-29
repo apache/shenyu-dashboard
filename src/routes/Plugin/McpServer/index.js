@@ -36,6 +36,8 @@ import managementStyles from "../../../components/ui/ManagementList.module.less"
 import mcpStyles from "./index.module.less";
 import { message } from "../../../components/ui/feedback";
 import { serializeUpstreamProps } from "../../../utils/upstreamLabels";
+import { parseJsonObject } from "../../../utils/jsonObject";
+import { parseRequestConfig } from "./requestConfig";
 import Selector from "../Common/Selector";
 import Tools from "./ToolsModalLoader";
 import JsonEditModal from "./JsonEditModal";
@@ -1295,7 +1297,12 @@ export default class McpServer extends Component {
         key: "requestParams",
         width: 110,
         render: (text) => {
-          const handle = JSON.parse(text);
+          const { value: handle, error } = parseJsonObject(text);
+          if (error) {
+            return (
+              <Tag color="red">{getIntlContent("SHENYU.MCP.JSON.INVALID")}</Tag>
+            );
+          }
           const parameters = handle?.parameters || {};
           return (
             <Popover
@@ -1327,11 +1334,13 @@ export default class McpServer extends Component {
         key: "requestConfig",
         width: 110,
         render: (text) => {
-          const handle = JSON.parse(text);
-          const requestConfig =
-            typeof handle?.requestConfig === "string"
-              ? JSON.parse(handle?.requestConfig || "{}")
-              : handle?.requestConfig || {};
+          const { value: handle, error } = parseJsonObject(text);
+          const config = parseRequestConfig(handle?.requestConfig);
+          if (error || config.error) {
+            return (
+              <Tag color="red">{getIntlContent("SHENYU.MCP.JSON.INVALID")}</Tag>
+            );
+          }
           return (
             <Popover
               content={
@@ -1342,7 +1351,7 @@ export default class McpServer extends Component {
                   <ReactJson
                     name={false}
                     displayDataTypes={false}
-                    src={requestConfig}
+                    src={config.value}
                     theme="monokai"
                   />
                 </div>

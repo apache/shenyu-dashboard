@@ -29,7 +29,6 @@ import Connected from "./index";
 jest.mock("@microlink/react-json-view", () => () => <span>Preview JSON</span>);
 jest.mock("../Common/Selector", () => () => null);
 jest.mock("./ToolsModalLoader", () => () => null);
-jest.mock("./JsonEditModal", () => () => null);
 jest.mock("./McpConfigModal", () => () => null);
 jest.mock("./SwaggerImportModal", () => () => null);
 jest.mock("../../../utils/IntlUtils", () => ({
@@ -65,7 +64,7 @@ const tool = {
   enabled: false,
   handle: '{"parameters":[],"requestConfig":"{}","description":"fixture"}',
 };
-function setup() {
+function setup(ruleList = [tool]) {
   const dispatch = jest.fn(),
     ref = React.createRef();
   const props = {
@@ -84,7 +83,7 @@ function setup() {
     ],
     selectorList: [selector],
     selectorTotal: 30,
-    ruleList: [tool],
+    ruleList,
     ruleTotal: 30,
     currentSelector: selector,
   };
@@ -105,6 +104,36 @@ it("loads selectors in the active namespace and shows both lists", () => {
   );
   expect(screen.getByText(selector.name)).toBeTruthy();
   expect(screen.getByText(tool.name)).toBeTruthy();
+});
+it("keeps a tool with malformed requestConfig editable alongside valid tools", () => {
+  const requestConfig = '{"method":"GET"';
+  const broken = {
+    ...tool,
+    id: "broken",
+    key: "broken",
+    name: "Broken tool",
+    handle: JSON.stringify({ parameters: [], requestConfig }),
+  };
+  const { dispatch } = setup([broken, tool]);
+  const row = within(screen.getByText(broken.name).closest("tr"));
+  expect(row.getByText("SHENYU.MCP.JSON.INVALID")).toBeTruthy();
+  expect(row.getByText("SHENYU.COMMON.PREVIEW")).toBeTruthy();
+  expect(
+    within(screen.getByText(tool.name).closest("tr")).getAllByText(
+      "SHENYU.COMMON.PREVIEW",
+    ),
+  ).toHaveLength(2);
+
+  fireEvent.click(row.getByText("SHENYU.MCP.EDIT.JSON"));
+  const request = dispatch.mock.calls.find(
+    ([action]) => action.type === "common/fetchRuleItem",
+  )[0];
+  expect(request.payload.id).toBe(broken.id);
+  act(() => request.callback(broken));
+  const input = screen.getByPlaceholderText(
+    "SHENYU.MCP.JSON.EDIT.UNIFIED.PLACEHOLDER",
+  );
+  expect(JSON.parse(input.value).requestConfig).toBe(requestConfig);
 });
 it("uses the selected selector ID when the row is activated", () => {
   const { dispatch } = setup();

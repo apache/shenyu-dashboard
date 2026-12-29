@@ -723,6 +723,8 @@
   "SHENYU.MCP.JSON.EDIT.OPERATION.ONLY.HANDLE": "Only the Handle field will be updated, other tool information remains unchanged",
   "SHENYU.MCP.JSON.EDIT.PLACEHOLDER": "Please enter Handle configuration in JSON format",
   "SHENYU.MCP.JSON.EDIT.EMPTY.ERROR": "Handle configuration cannot be empty",
+  "SHENYU.MCP.JSON.EDIT.REQUESTCONFIG.ERROR": "requestConfig must contain valid JSON.",
+  "SHENYU.MCP.JSON.INVALID": "Invalid JSON",
   "SHENYU.MCP.JSON.EDIT.FORMAT.ERROR": "JSON Format Error: ",
   "SHENYU.MCP.JSON.EDIT.FORMAT.SUCCESS": "JSON formatted successfully",
   "SHENYU.MCP.JSON.EDIT.FORMAT.FAILED": "JSON format is incorrect and cannot be formatted",
