@@ -1,1 +1,0 @@
-import{j as c}from"./index-BJYlTnmT.js";import{S as o}from"./index-AU63EfFc.js";function x({checkedChildren:t,unCheckedChildren:e,...r}){return c.jsx(o,{...r,checkedText:t,uncheckedText:e})}export{x as S};
