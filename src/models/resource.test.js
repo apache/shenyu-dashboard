@@ -238,11 +238,11 @@ it("hands the button list to the caller", () => {
   const callback = jest.fn();
   const { call } = drive(
     model.effects.fetchButtons,
-    { payload: { resourceId: "r-1" }, callback },
+    { payload: { id: "r-1" }, callback },
     { code: 200, data: [{ id: "b-1" }] },
   );
 
-  expect(call).toHaveBeenCalledWith(getButtons, { resourceId: "r-1" });
+  expect(call).toHaveBeenCalledWith(getButtons, { id: "r-1" });
   expect(callback).toHaveBeenCalledWith([{ id: "b-1" }]);
 });
 
@@ -250,7 +250,7 @@ it("warns when the button list cannot be loaded", () => {
   const callback = jest.fn();
   drive(
     model.effects.fetchButtons,
-    { payload: { resourceId: "r-1" }, callback },
+    { payload: { id: "r-1" }, callback },
     { code: 500, message: "unavailable" },
   );
 
@@ -266,9 +266,13 @@ it("saves the authorized menu tree", () => {
     { put },
   );
 
-  expect(iterator.next().value).toEqual(
-    put({ type: "saveAuthMenu", payload: { authMenu } }),
-  );
+  iterator.next();
+  expect(iterator.next().done).toBe(true);
+  expect(put).toHaveBeenCalledTimes(1);
+  expect(put).toHaveBeenCalledWith({
+    type: "saveAuthMenu",
+    payload: { authMenu },
+  });
 });
 
 it("keeps unrelated state when resources, menu tree, or auth menu load", () => {
