@@ -42,6 +42,7 @@ import { getLocale } from "../../../utils/localePreference";
 export default class Registry extends Component {
   constructor(props) {
     super(props);
+    this.appliedFilter = { registryId: "", address: "" };
     this.state = {
       currentPage: 1,
       pageSize: 12,
@@ -97,23 +98,50 @@ export default class Registry extends Component {
    * @param reset after is reset search condition
    */
   closeModal = (reset = false) => {
+    if (reset) {
+      this.appliedFilter = { registryId: "", address: "" };
+    }
     this.setState(
       reset
-        ? { popup: "", currentPage: 1, registryId: "", address: "" }
+        ? {
+            popup: "",
+            currentPage: 1,
+            registryId: "",
+            address: "",
+            selectedRowKeys: [],
+          }
         : { popup: "" },
     );
   };
 
   registryIdOnchange = (e) => {
-    this.setState({ registryId: e.target.value, currentPage: 1 });
+    this.setState({
+      registryId: e.target.value,
+      currentPage: 1,
+      selectedRowKeys: [],
+    });
   };
 
   addressOnchange = (e) => {
-    this.setState({ address: e.target.value, currentPage: 1 });
+    this.setState({
+      address: e.target.value,
+      currentPage: 1,
+      selectedRowKeys: [],
+    });
   };
 
   searchClick = () => {
-    this.setState({ currentPage: 1 }, this.query);
+    const { registryId, address } = this.state;
+    const filterChanged =
+      registryId !== this.appliedFilter.registryId ||
+      address !== this.appliedFilter.address;
+    this.appliedFilter = { registryId, address };
+    this.setState(
+      filterChanged
+        ? { currentPage: 1, selectedRowKeys: [] }
+        : { currentPage: 1 },
+      this.query,
+    );
   };
 
   editClick = (record) => {
@@ -381,6 +409,7 @@ export default class Registry extends Component {
             <AuthButton perms="system:registry:delete">
               {({ icon }) => (
                 <Popconfirm
+                  key={JSON.stringify([registryId, address, selectedRowKeys])}
                   title={getIntlContent("SHENYU.COMMON.DELETE")}
                   position="bottom"
                   motion={false}

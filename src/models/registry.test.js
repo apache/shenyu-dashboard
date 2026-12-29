@@ -60,3 +60,19 @@ it("keeps the newest registry response when list requests finish out of order", 
   await first.done;
   expect(state.registryList.map((row) => row.address)).toEqual(["new:2181"]);
 });
+
+it("hides stale rows as soon as a different filter starts loading", () => {
+  const state = {
+    ...model.state,
+    registryList: [{ id: "old" }],
+    total: 30,
+    latestQuery: { registryId: "old", address: "2181", currentPage: 1 },
+  };
+  const start = (registryId, address) =>
+    model.reducers.startQuery(state, {
+      payload: { registryId, address, currentPage: 2 },
+    });
+  expect(start("old", "2181").registryList).toEqual(state.registryList);
+  expect(start("new", "2181")).toMatchObject({ registryList: [], total: 0 });
+  expect(start("old", "8848")).toMatchObject({ registryList: [], total: 0 });
+});

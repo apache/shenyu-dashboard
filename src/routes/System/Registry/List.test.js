@@ -60,19 +60,22 @@ const data = [
     address: "127.0.0.1:8848",
   },
 ];
-function setup() {
-  const dispatch = jest.fn();
-  const ref = React.createRef();
-  render(
+function page(dispatch, ref, registryList = data) {
+  return (
     <Registry
       ref={ref}
-      registry={{ registryList: data, total: 40 }}
+      registry={{ registryList, total: 40 }}
       language="en-US"
       loading={false}
       dispatch={dispatch}
-    />,
+    />
   );
-  return { dispatch, ref };
+}
+function setup() {
+  const dispatch = jest.fn();
+  const ref = React.createRef();
+  const view = render(page(dispatch, ref));
+  return { ...view, dispatch, ref };
 }
 
 it("renders protocol and configuration fields without exposing a password", () => {
@@ -237,6 +240,83 @@ it("retains filters for the post-deletion refresh", () => {
         currentPage: 1,
         pageSize: 12,
       },
+    }),
+  );
+});
+
+it.each(["SHENYU.REGISTRY.REGISTRY_ID", "SHENYU.REGISTRY.ADDRESS"])(
+  "clears checked registries and delete confirmation when %s changes",
+  (placeholder) => {
+    const { dispatch, ref, rerender } = setup();
+    const checkRow = (registryId) =>
+      fireEvent.click(
+        within(
+          screen.getByText(registryId, { exact: true }).closest("tr"),
+        ).getByRole("checkbox"),
+      );
+    const remove = () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: "SHENYU.COMMON.DELETE.NAME" }),
+      );
+
+    checkRow("alpha");
+    remove();
+    expect(
+      screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }),
+    ).toBeTruthy();
+
+    fireEvent.change(screen.getByPlaceholderText(placeholder), {
+      target: { value: "beta" },
+    });
+    expect(
+      screen.queryByRole("button", { name: "SHENYU.COMMON.SURE" }),
+    ).toBeNull();
+    expect(
+      within(
+        screen.getByText("alpha", { exact: true }).closest("tr"),
+      ).getByRole("checkbox").checked,
+    ).toBe(false);
+
+    // Re-checking a stale row before submitting is cleared when the new search runs.
+    checkRow("alpha");
+    fireEvent.click(
+      screen.getByRole("button", { name: "SHENYU.SYSTEM.SEARCH" }),
+    );
+    rerender(page(dispatch, ref, [data[1]]));
+    checkRow("beta");
+    remove();
+    fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+    expect(dispatch).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        type: "registry/delete",
+        payload: { list: ["row-b"] },
+      }),
+    );
+  },
+);
+
+it("keeps checked registries when paging within the same filters", () => {
+  const { dispatch, ref, rerender } = setup();
+  fireEvent.click(
+    within(screen.getByText("alpha", { exact: true }).closest("tr")).getByRole(
+      "checkbox",
+    ),
+  );
+  fireEvent.click(screen.getByLabelText("Next"));
+  rerender(page(dispatch, ref, [data[1]]));
+  fireEvent.click(
+    within(screen.getByText("beta", { exact: true }).closest("tr")).getByRole(
+      "checkbox",
+    ),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "SHENYU.COMMON.DELETE.NAME" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  expect(dispatch).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      type: "registry/delete",
+      payload: { list: ["row-a", "row-b"] },
     }),
   );
 });
