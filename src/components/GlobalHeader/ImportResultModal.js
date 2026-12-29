@@ -27,6 +27,10 @@ const keyMap = {
   authImportFailMessage: "authImportFailMessage",
   pluginImportSuccessCount: "pluginImportSuccessCount",
   pluginImportFailMessage: "pluginImportFailMessage",
+  selectorImportSuccessCount: "selectorImportSuccessCount",
+  selectorImportFailMessage: "selectorImportFailMessage",
+  ruleImportSuccessCount: "ruleImportSuccessCount",
+  ruleImportFailMessage: "ruleImportFailMessage",
   proxySelectorImportSuccessCount: "proxySelectorImportSuccessCount",
   proxySelectorImportFailMessage: "proxySelectorImportFailMessage",
   discoveryImportSuccessCount: "discoveryImportSuccessCount",
@@ -66,6 +70,7 @@ class ImportResultModal extends Component {
 
   render() {
     const { onOk, onCancel, json = {} } = this.props;
+    const warningMessage = json.PREVIEW_TOKEN_WARNING?.message;
 
     return (
       <Modal
@@ -79,6 +84,14 @@ class ImportResultModal extends Component {
         <pre style={{ whiteSpace: "pre-wrap", wordWrap: "break-word" }}>
           {this.renderContent(json)}
         </pre>
+        {typeof warningMessage === "string" && warningMessage.trim() && (
+          <p style={{ overflowWrap: "anywhere" }}>
+            <strong>
+              {getIntlContent("SHENYU.COMMON.IMPORT.PREVIEW.WARNING")}:
+            </strong>{" "}
+            <span>{warningMessage}</span>
+          </p>
+        )}
       </Modal>
     );
   }

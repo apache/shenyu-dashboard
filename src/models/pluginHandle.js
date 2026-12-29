@@ -129,8 +129,15 @@ export default {
           handleJson = undefined;
         }
       }
-      const json = yield call(fetchPluginHandleByPluginId, payload);
-      if (json.code === 200) {
+      let json;
+      try {
+        json = yield call(fetchPluginHandleByPluginId, payload);
+      } catch (error) {
+        if (!params.onError) throw error;
+        params.onError();
+        return;
+      }
+      if (json?.code === 200) {
         let length = 1;
         if (handleJson && Array.isArray(handleJson) && handleJson.length > 0) {
           length = handleJson.length;
@@ -193,6 +200,8 @@ export default {
           useJSON = true;
         }
         callback(dataList, useJSON);
+      } else {
+        params.onError?.();
       }
     },
 

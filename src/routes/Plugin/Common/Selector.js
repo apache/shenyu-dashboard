@@ -50,6 +50,8 @@ import editor from "./Editor.module.less";
 import styles from "../index.module.less";
 import { getIntlContent } from "../../../utils/IntlUtils";
 import SelectorCopy from "./SelectorCopy";
+import ImportConditionsModal from "./ImportConditionsModal";
+import { mergeConditions } from "../../../utils/conditionDraft";
 import {
   findKeyByValue,
   formatDate,
@@ -123,6 +125,7 @@ class AddModal extends Component {
       divideUpstreams,
       visible: false,
       pluginHandleList: [],
+      handleStatus: "loading",
       upstreams: discoveryUpstreams,
       editingUpstream: false,
       recordCount: discoveryUpstreams ? discoveryUpstreams.length : 0,
@@ -131,6 +134,7 @@ class AddModal extends Component {
       configPropsJson: {},
       selectedDiscoveryValue: "local",
       showDiscoveryImportModal: false,
+      importVisible: false,
       importedDiscoveryId: "",
     };
 
@@ -143,25 +147,32 @@ class AddModal extends Component {
   }
 
   componentDidMount() {
-    const { dispatch, pluginId, handle, multiSelectorHandle, isDiscovery } =
-      this.props;
-    this.setState({ pluginHandleList: [] });
-    let type = 1;
     this.initDics();
-
-    dispatch({
+    this.props.dispatch({
       type: "discovery/fetchEnumType",
     });
+    this.handleLoadFields();
+  }
 
+  handleLoadFields = () => {
+    const { dispatch, pluginId, handle, multiSelectorHandle, isDiscovery } =
+      this.props;
+    this.setState({ handleStatus: "loading" });
     dispatch({
       type: "pluginHandle/fetchByPluginId",
+      onError: this.requiresHandles()
+        ? () => this.setState({ handleStatus: "failed" })
+        : undefined,
       payload: {
         pluginId,
-        type,
+        type: 1,
         handle,
         isHandleArray: multiSelectorHandle,
         callBack: (pluginHandles) => {
-          this.setPluginHandleList(pluginHandles);
+          this.setState({
+            pluginHandleList: pluginHandles,
+            handleStatus: "ready",
+          });
           if (isDiscovery && Object.keys(pluginHandles).length > 0) {
             const filteredArray = pluginHandles[0].filter(
               (item) => item.field !== "discoveryHandler",
@@ -183,14 +194,21 @@ class AddModal extends Component {
         },
       },
     });
-  }
+  };
 
   handleSubmit = (e) => {
-    if (this.state.editingUpstream) {
+    if (this.isSubmitDisabled()) {
       e.preventDefault();
       return;
     }
     this.submitForm(e);
+  };
+
+  handleImportApply = (conditions) => {
+    this.setState(({ selectorConditions }) => ({
+      selectorConditions: mergeConditions(selectorConditions, conditions),
+      importVisible: false,
+    }));
   };
 
   handleAdd = () => {
@@ -228,14 +246,29 @@ class AddModal extends Component {
   };
 
   handleDeleteHandle = (index) => {
-    let { pluginHandleList } = this.state;
+    const { pluginHandleList } = this.state;
     if (pluginHandleList.length === 1) {
       message.destroy();
       message.error(getIntlContent("SHENYU.PLUGIN.HANDLE.TIP"));
-    } else {
-      pluginHandleList.splice(index, 1);
-      this.setState({ pluginHandleList });
+      return;
     }
+
+    // Field names include the row index. Move live edits with each surviving row.
+    const { form } = this.props;
+    const values = form.getFieldsValue();
+    const shifted = {};
+    pluginHandleList.slice(index + 1).forEach((row, offset) => {
+      const target = index + offset;
+      row.forEach(({ field }) => {
+        shifted[field + target] = values[field + (target + 1)];
+      });
+    });
+    if (index < pluginHandleList.length - 1) form.setFieldsValue(shifted);
+    this.setState({
+      pluginHandleList: pluginHandleList.filter(
+        (_, position) => position !== index,
+      ),
+    });
   };
 
   handleOptions() {
@@ -249,6 +282,13 @@ class AddModal extends Component {
       </Option>
     ));
   }
+
+  requiresHandles = () =>
+    this.props.multiSelectorHandle && !this.props.isDiscovery;
+
+  isSubmitDisabled = () =>
+    this.state.editingUpstream ||
+    (this.requiresHandles() && this.state.handleStatus !== "ready");
 
   submitForm = (e) => {
     e.preventDefault();
@@ -313,12 +353,16 @@ class AddModal extends Component {
               importedDiscoveryId,
             });
           } else {
-            const handle = buildHandle(pluginHandleList, values, pluginId);
+            const handles = buildHandle(pluginHandleList, values, pluginId);
+            const handle = JSON.stringify(
+              multiSelectorHandle ? handles : handles[0],
+            );
             this.save({
               ...values,
-              handle: multiSelectorHandle
-                ? JSON.stringify(handle)
-                : JSON.stringify(handle[0]),
+              handle:
+                multiSelectorHandle && !handles.length && this.props.handle
+                  ? this.props.handle
+                  : handle,
               sort: Number(values.sort),
               selectorConditions,
             });
@@ -429,7 +473,8 @@ class AddModal extends Component {
   };
 
   renderPluginHandler = () => {
-    const { pluginHandleList, divideUpstreams, gray, serviceId } = this.state;
+    const { pluginHandleList, handleStatus, divideUpstreams, gray, serviceId } =
+      this.state;
     const {
       form: { getFieldDecorator, getFieldValue, setFieldsValue },
       multiSelectorHandle,
@@ -440,6 +485,26 @@ class AddModal extends Component {
 
     if (isDiscovery) {
       return;
+    }
+
+    if (multiSelectorHandle && handleStatus === "loading") {
+      return (
+        <p role="status">{getIntlContent("SHENYU.SELECTOR.HANDLE.LOADING")}</p>
+      );
+    }
+    if (multiSelectorHandle && handleStatus === "failed") {
+      return (
+        <div role="alert">
+          {getIntlContent("SHENYU.SELECTOR.HANDLE.LOAD.FAILED")}
+          <Button
+            htmlType="button"
+            theme="borderless"
+            onClick={this.handleLoadFields}
+          >
+            {getIntlContent("SHENYU.COMMON.PAGE.RETRY")}
+          </Button>
+        </div>
+      );
     }
 
     if (isDivideUpstreamsRequiresForPlugin(pluginId)) {
@@ -867,10 +932,6 @@ class AddModal extends Component {
     return null;
   };
 
-  setPluginHandleList = (pluginHandles) => {
-    this.setState({ pluginHandleList: pluginHandles });
-  };
-
   handleCopyData = (copyData) => {
     if (!copyData) {
       this.setState({ visible: false });
@@ -1207,6 +1268,12 @@ class AddModal extends Component {
                   type="primary"
                 >
                   {getIntlContent("SHENYU.RULE.ADD_CONDITION")}
+                </Button>
+                <Button
+                  htmlType="button"
+                  onClick={() => this.setState({ importVisible: true })}
+                >
+                  {getIntlContent("SHENYU.RULE.IMPORT_REQUEST")}
                 </Button>
               </div>
             </Item>
@@ -1578,7 +1645,7 @@ class AddModal extends Component {
         okText={getIntlContent("SHENYU.COMMON.SURE")}
         cancelText={getIntlContent("SHENYU.COMMON.CALCEL")}
         onOk={this.handleSubmit}
-        okButtonProps={{ disabled: this.state.editingUpstream }}
+        okButtonProps={{ disabled: this.isSubmitDisabled() }}
         onCancel={onCancel}
       >
         <Form onSubmit={this.handleSubmit} layout="vertical">
@@ -1625,6 +1692,12 @@ class AddModal extends Component {
             )
           }
         </Form>
+        <ImportConditionsModal
+          requirePath
+          visible={this.state.importVisible}
+          onCancel={() => this.setState({ importVisible: false })}
+          onApply={this.handleImportApply}
+        />
       </Modal>
     );
   }

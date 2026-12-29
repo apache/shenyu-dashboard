@@ -36,6 +36,7 @@ import styles from "../index.module.less";
 import { getIntlContent } from "../../../utils/IntlUtils";
 import { clipboardCopy } from "../../../utils/utils";
 import { getLocale } from "../../../utils/localePreference";
+import { parseRequestConfig } from "./requestConfig";
 
 const FormItem = Form.Slot;
 const { Option } = Select;
@@ -61,9 +62,9 @@ class AddModal extends Component {
       questJson: formData.questJson,
       // JSON模式状态
       jsonText: jsonData.jsonText,
-      jsonError: jsonData.jsonError,
+      jsonError: formData.configError || jsonData.jsonError,
       // 通用状态
-      editMode: "form", // "form" 或 "json"
+      editMode: formData.configError ? "json" : "form",
       activeTab: "1",
     };
   }
@@ -120,10 +121,11 @@ class AddModal extends Component {
         // Handle array type parameters, force set the first sub-parameter's name to "items"
         parameters = this.fixArrayParameterNames(parameters);
 
-        questJson =
-          typeof handleObj.requestConfig === "string"
-            ? JSON.parse(handleObj.requestConfig)
-            : handleObj.requestConfig || {};
+        const config = parseRequestConfig(handleObj.requestConfig);
+        if (config.error) {
+          return { parameters, questJson, configError: config.error };
+        }
+        questJson = config.value;
       } catch (e) {
         // Failed to parse handle JSON
         parameters = [
@@ -170,10 +172,10 @@ class AddModal extends Component {
 
         flattenedJson = {
           name: name || "",
-          description: description || "",
+          description: handleObj.description || description || "",
           enabled: enabled !== undefined ? enabled : true,
           parameters: fixedParameters,
-          requestConfig: handleObj.requestConfig || "{}",
+          requestConfig: handleObj.requestConfig ?? "{}",
         };
       } catch (e) {
         // Failed to parse handle JSON
@@ -264,6 +266,11 @@ class AddModal extends Component {
     const { jsonText } = this.state;
     try {
       const parsedJson = this.parseToolJson(jsonText);
+      const config = parseRequestConfig(parsedJson.requestConfig);
+      if (config.error) {
+        message.error(config.error);
+        return false;
+      }
 
       // Update form fields
       this.setFormValues({
@@ -273,20 +280,9 @@ class AddModal extends Component {
         enabled: parsedJson.enabled !== undefined ? parsedJson.enabled : true,
       });
 
-      // 更新参数和请求配置
-      let questJson = {};
-      try {
-        questJson =
-          typeof parsedJson.requestConfig === "string"
-            ? JSON.parse(parsedJson.requestConfig)
-            : parsedJson.requestConfig || {};
-      } catch (e) {
-        questJson = {};
-      }
-
       this.setState({
         parameters: parsedJson.parameters,
-        questJson,
+        questJson: config.value,
       });
       return true;
     } catch (error) {
@@ -318,6 +314,8 @@ class AddModal extends Component {
   syncJsonToFormRealtime = (jsonText) => {
     try {
       const parsedJson = this.parseToolJson(jsonText);
+      const config = parseRequestConfig(parsedJson.requestConfig);
+      if (config.error) return;
 
       // Update form fields (silent update, no validation triggered)
       const fieldsToUpdate = this.getRuleValues(parsedJson);
@@ -329,20 +327,9 @@ class AddModal extends Component {
 
       this.setFormValues(fieldsToUpdate);
 
-      // Update parameters and request configuration
-      let questJson = {};
-      try {
-        questJson =
-          typeof parsedJson.requestConfig === "string"
-            ? JSON.parse(parsedJson.requestConfig)
-            : parsedJson.requestConfig || {};
-      } catch (e) {
-        questJson = {};
-      }
-
       this.setState({
         parameters: parsedJson.parameters || [],
-        questJson,
+        questJson: config.value,
       });
     } catch (error) {
       // Silently handle errors to avoid affecting user input
@@ -557,6 +544,12 @@ class AddModal extends Component {
       // Validate required fields
       if (!parsedJson.name || !parsedJson.name.trim()) {
         message.error(getIntlContent("SHENYU.MCP.JSON.EDIT.TOOL.NAME.ERROR"));
+        return;
+      }
+
+      const { error } = parseRequestConfig(parsedJson.requestConfig);
+      if (error) {
+        message.error(error);
         return;
       }
 

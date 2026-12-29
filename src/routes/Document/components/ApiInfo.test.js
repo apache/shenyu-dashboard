@@ -67,6 +67,22 @@ it("falls back to document responses for error codes", () => {
   expect(screen.getByText("server error")).not.toBeNull();
 });
 
+it("renders empty parameter tables when the detail response contains null collections", () => {
+  expect(() =>
+    renderInfo({
+      id: "api-1",
+      httpMethod: 0,
+      apiPath: "/a",
+      version: "1",
+      tags: [],
+      document: "{}",
+      requestHeaders: null,
+      requestParameters: null,
+      responseParameters: null,
+    }),
+  ).not.toThrow();
+});
+
 it("expands nested request and response schema references", () => {
   renderInfo({
     id: "api-1",

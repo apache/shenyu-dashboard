@@ -149,17 +149,50 @@ export function buildConditionDrafts(request) {
   return dedupe(drafts);
 }
 
-function dedupe(drafts) {
-  const seen = {};
-  return drafts.filter((item) => {
-    const { paramType, operator, paramName, paramValue } = item.condition;
-    const signature = [paramType, operator, paramName, paramValue].join(
-      "\u0000",
+function conditionKey({ paramType, operator, paramName, paramValue }) {
+  return JSON.stringify([paramType, operator, paramName, paramValue]);
+}
+
+function storedConditionKey({
+  paramType,
+  operator: storedOperator,
+  paramName,
+  paramValue,
+}) {
+  const operator = storedOperator === "equals" ? "=" : storedOperator;
+  let name = paramName;
+  if (operator === "=" && ["uri", "req_method", "domain"].includes(paramType)) {
+    // These built-in extractors ignore the placeholder name.
+    name = "/";
+  } else if (paramType === "header" && typeof paramName === "string") {
+    name = paramName.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+  }
+  // The gateway evaluates isBlank against the request value alone.
+  let value = operator === "isBlank" ? "" : paramValue;
+  if (operator === "=" && typeof paramValue === "string") {
+    // Admin saves condition values with Java's trim(), which keeps NBSP.
+    value = paramValue.replace(
+      // eslint-disable-next-line no-control-regex
+      /^[\u0000-\u0020]+|[\u0000-\u0020]+$/g,
+      "",
     );
-    if (seen[signature]) {
+  }
+  return conditionKey({
+    paramType,
+    operator,
+    paramName: name,
+    paramValue: value,
+  });
+}
+
+function dedupe(drafts) {
+  const seen = new Set();
+  return drafts.filter((item) => {
+    const key = conditionKey(item.condition);
+    if (seen.has(key)) {
       return false;
     }
-    seen[signature] = true;
+    seen.add(key);
     return true;
   });
 }
@@ -182,5 +215,14 @@ export function mergeConditions(existing, additions) {
     current[0].operator === "pathPattern" &&
     current[0].paramName === "/" &&
     !current[0].paramValue;
-  return (untouched ? [] : current).concat(additions || []);
+  const merged = untouched ? [] : current.slice();
+  const seen = new Set(merged.map(storedConditionKey));
+  (additions || []).forEach((item) => {
+    const key = storedConditionKey(item);
+    if (!seen.has(key)) {
+      seen.add(key);
+      merged.push(item);
+    }
+  });
+  return merged;
 }

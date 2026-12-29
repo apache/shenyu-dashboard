@@ -31,6 +31,7 @@ import { message } from "../../../components/ui/feedback";
 import AddModal from "./AddModal";
 import DataPermModal from "./DataPermModal";
 import { getCurrentLocale, getIntlContent } from "../../../utils/IntlUtils";
+import { getPageAfterDelete } from "../../../utils/pagination";
 import AuthButton from "../../../utils/AuthButton";
 
 @connect(({ manage, role, loading, global }) => ({
@@ -55,6 +56,17 @@ export default class Manage extends Component {
   componentDidMount() {
     this.getAllUsers();
     this.getAllRoles();
+  }
+
+  componentDidUpdate(prevProps) {
+    // A row can still be checked after typing and before submitting the form.
+    if (
+      this.state.selectedRowKeys.length &&
+      prevProps.manage.latestQuery?.userName !==
+        this.props.manage.latestQuery?.userName
+    ) {
+      this.setState({ selectedRowKeys: [] });
+    }
   }
 
   onSelectChange = (selectedRowKeys) => {
@@ -157,7 +169,7 @@ export default class Manage extends Component {
 
   searchOnchange = (e) => {
     const userName = e.target.value;
-    this.setState({ userName });
+    this.setState({ userName, selectedRowKeys: [] });
   };
 
   searchClick = () => {
@@ -168,6 +180,12 @@ export default class Manage extends Component {
     const { dispatch } = this.props;
     const { userName, currentPage, pageSize, selectedRowKeys } = this.state;
     if (selectedRowKeys && selectedRowKeys.length > 0) {
+      const nextPage = getPageAfterDelete(
+        this.props.manage.total,
+        selectedRowKeys.length,
+        currentPage,
+        pageSize,
+      );
       dispatch({
         type: "manage/delete",
         payload: {
@@ -175,11 +193,11 @@ export default class Manage extends Component {
         },
         fetchValue: {
           userName,
-          currentPage,
+          currentPage: nextPage,
           pageSize,
         },
         callback: () => {
-          this.setState({ selectedRowKeys: [] });
+          this.setState({ selectedRowKeys: [], currentPage: nextPage });
         },
       });
     } else {
@@ -396,6 +414,7 @@ export default class Manage extends Component {
             <AuthButton perms="system:manager:delete">
               {({ icon }) => (
                 <Popconfirm
+                  key={JSON.stringify([userName, selectedRowKeys])}
                   title={getIntlContent("SHENYU.COMMON.DELETE")}
                   position="bottom"
                   motion={false}

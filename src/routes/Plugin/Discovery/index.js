@@ -31,13 +31,17 @@ import ResourceIcon from "../../../components/ui/ResourceIcon";
 import { message } from "../../../components/ui/feedback";
 import { serializeUpstreamProps } from "../../../utils/upstreamLabels";
 import { getIntlContent } from "../../../utils/IntlUtils";
+import { getPageAfterDelete } from "../../../utils/pagination";
 import discoveryStyles from "./discovery.module.less";
 import DiscoveryLookupModal from "./DiscoveryLookupModal";
 import DiscoveryConfigModal from "./DiscoveryConfigModal";
 import ConnectedProxySelectorModal from "./ProxySelectorModal";
 import { DiscoveryCard } from "./DiscoveryCard";
 import AuthButton from "../../../utils/AuthButton";
-import { getUpdateModal, updatePluginsEnabled } from "../../../utils/plugin";
+import {
+  getUpdateModal,
+  updateNamespacePluginsEnabledByNamespace,
+} from "../../../utils/namespacePlugin";
 
 const { Title } = Typography;
 
@@ -50,6 +54,7 @@ const { Title } = Typography;
 export default class DiscoveryProxy extends Component {
   constructor(props) {
     super(props);
+    this.submittedName = "";
     this.state = {
       discoveryDics: [],
       searchKey: "",
@@ -129,6 +134,7 @@ export default class DiscoveryProxy extends Component {
       },
     });
     const { searchKey } = this.state;
+    this.submittedName = searchKey;
     this.props.dispatch({
       type: "discovery/fetchProxySelectors",
       payload: {
@@ -148,16 +154,18 @@ export default class DiscoveryProxy extends Component {
   };
 
   togglePluginStatus = () => {
-    const { dispatch, plugins } = this.props;
+    const { dispatch, plugins, currentNamespaceId } = this.props;
     const { pluginName } = this.state;
     const plugin = this.getPlugin(plugins, pluginName);
+    if (!plugin?.pluginId || !currentNamespaceId) return;
     const enabled = !this.state.isPluginEnabled;
-    updatePluginsEnabled({
-      list: [plugin.id],
+    updateNamespacePluginsEnabledByNamespace({
+      list: [plugin.pluginId],
+      namespaceId: currentNamespaceId,
       enabled,
       dispatch,
       callback: () => {
-        plugin.enabled = enabled;
+        if (currentNamespaceId !== this.props.currentNamespaceId) return;
         this.setState({ isPluginEnabled: enabled });
         this.closeModal();
       },
@@ -221,16 +229,20 @@ export default class DiscoveryProxy extends Component {
   };
 
   editClick = () => {
-    const { dispatch, plugins } = this.props;
+    const { dispatch, plugins, currentNamespaceId } = this.props;
     const { pluginName } = this.state;
     const plugin = this.getPlugin(plugins, pluginName);
+    if (!plugin?.id || !currentNamespaceId) return;
     getUpdateModal({
-      pluginId: plugin.id,
+      id: plugin.id,
+      namespaceId: currentNamespaceId,
       dispatch,
       callback: (popup) => {
+        if (currentNamespaceId !== this.props.currentNamespaceId) return;
         this.setState({ popup });
       },
       updatedCallback: ({ enabled }) => {
+        if (currentNamespaceId !== this.props.currentNamespaceId) return;
         this.setState({ isPluginEnabled: enabled });
         this.closeModal();
       },
@@ -426,15 +438,16 @@ export default class DiscoveryProxy extends Component {
   };
 
   handleDelete = (id) => {
-    const { currentPage, pageSize, currentNamespaceId } = this.props;
+    const { currentPage, pageSize, currentNamespaceId, totalPage } = this.props;
     this.props.dispatch({
       type: "discovery/delete",
       payload: {
         list: [id],
       },
       fetchValue: {
-        currentPage,
+        currentPage: getPageAfterDelete(totalPage, 1, currentPage, pageSize),
         pageSize,
+        name: this.submittedName,
         namespaceId: currentNamespaceId,
       },
     });

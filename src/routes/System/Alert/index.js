@@ -30,23 +30,13 @@ import styles from "./index.module.less";
 import { message } from "../../../components/ui/feedback";
 import AddModal from "./AddModal";
 import { getCurrentLocale, getIntlContent } from "../../../utils/IntlUtils";
+import { getPageAfterDelete } from "../../../utils/pagination";
 import AuthButton from "../../../utils/AuthButton";
 import { Type } from "./globalData";
 
 const DEFAULT_ALERT_TYPE = 1;
 
-export const getAlertPageAfterDelete = (
-  total,
-  deletedCount,
-  currentPage,
-  pageSize,
-) => {
-  const remainingPages = Math.max(
-    1,
-    Math.ceil((total - deletedCount) / pageSize),
-  );
-  return Math.min(currentPage, remainingPages);
-};
+export { getPageAfterDelete as getAlertPageAfterDelete };
 
 export class AlertComponent extends Component {
   constructor(props) {
@@ -149,7 +139,7 @@ export class AlertComponent extends Component {
     } = this.props;
     const { currentPage, pageSize, selectedRowKeys } = this.state;
     if (selectedRowKeys && selectedRowKeys.length > 0) {
-      const nextPage = getAlertPageAfterDelete(
+      const nextPage = getPageAfterDelete(
         total,
         selectedRowKeys.length,
         currentPage,

@@ -22,9 +22,11 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { fetchMatchingConditions } from "../../../services/api";
 import Form from "../../../components/ui/Form";
+import { message } from "../../../components/ui/feedback";
 import ConnectedRule from "./Rule";
 
 jest.mock("../../../services/api", () => ({
@@ -87,6 +89,105 @@ it("submits JSON with false flags and zero values", async () => {
     ruleConditions: conditions,
   });
 });
+
+it.each([
+  [
+    "redirect",
+    { redirectURI: "https://example.org/new", httpStatusCode: 301 },
+    ["redirectURI"],
+  ],
+  [
+    "rateLimiter",
+    { replenishRate: "10", burstCapacity: "100", requestCount: 5 },
+    ["replenishRate", "burstCapacity"],
+  ],
+  [
+    "request",
+    {
+      preserveHost: "false",
+      deferHeaderModification: true,
+      header: { setHeaders: { "X-App": "demo" } },
+    },
+    ["preserveHost"],
+  ],
+])(
+  "keeps settings outside the form when renaming a %s rule",
+  async (pluginName, handle, fields) => {
+    const h = mount({ pluginName, handle: JSON.stringify(handle) });
+    h.resolve(
+      [fields.map((field) => ({ field, label: field, value: handle[field] }))],
+      false,
+    );
+    fireEvent.change(screen.getByDisplayValue("fixture"), {
+      target: { value: "renamed" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+    await waitFor(() => expect(h.handleOk).toHaveBeenCalledTimes(1));
+    const saved = h.handleOk.mock.calls[0][0];
+    expect(saved.name).toBe("renamed");
+    expect(JSON.parse(saved.handle)).toMatchObject(handle);
+  },
+);
+
+it("applies field edits and removes a deleted request header", async () => {
+  const handle = {
+    deferHeaderModification: true,
+    requestUniqueHeaders: "X-Old",
+    header: { setHeaders: { "X-App": "demo" } },
+  };
+  const h = mount({ pluginName: "request", handle: JSON.stringify(handle) });
+  h.resolve(
+    [[{ field: "requestUniqueHeaders", label: "Headers", value: "X-Old" }]],
+    false,
+  );
+  fireEvent.change(screen.getByDisplayValue("X-Old"), {
+    target: { value: "X-New" },
+  });
+  fireEvent.click(screen.getByRole("tab", { name: "Headers" }));
+  const headers = screen
+    .getByDisplayValue("X-App")
+    .closest('[role="tabpanel"]');
+  fireEvent.click(
+    within(headers).getByRole("button", { name: "SHENYU.COMMON.DELETE.NAME" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await waitFor(() => expect(h.handleOk).toHaveBeenCalledTimes(1));
+  const saved = JSON.parse(h.handleOk.mock.calls[0][0].handle);
+  expect(saved.header.setHeaders).toEqual({});
+  expect(saved.requestUniqueHeaders).toBe("X-New");
+  expect(saved.deferHeaderModification).toBe(true);
+});
+
+it("honors fields removed in the raw JSON editor", async () => {
+  const h = mount({
+    pluginName: "redirect",
+    handle: '{"redirectURI":"/new","httpStatusCode":301}',
+  });
+  h.resolve();
+  const edited = '{"redirectURI":"/new"}';
+  fireEvent.change(screen.getByDisplayValue(/httpStatusCode/), {
+    target: { value: edited },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await waitFor(() => expect(h.handleOk).toHaveBeenCalledTimes(1));
+  expect(h.handleOk.mock.calls[0][0].handle).toBe(edited);
+});
+
+it("blocks a structured edit that would overwrite a malformed handle", async () => {
+  const h = mount({ pluginName: "redirect", handle: '{"httpStatusCode":' });
+  h.resolve([[{ field: "redirectURI", label: "URI", value: "/new" }]], false);
+  const error = jest.spyOn(message, "error").mockImplementation(() => {});
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith("SHENYU.PLUGIN.RULE.JSON.INVALID"),
+    );
+    expect(h.handleOk).not.toHaveBeenCalled();
+  } finally {
+    error.mockRestore();
+  }
+});
+
 it("opens a custom request rule before handle metadata arrives and retains unvisited tabs", async () => {
   const handle = {
     header: { setHeaders: { "X-Flag": "false" } },

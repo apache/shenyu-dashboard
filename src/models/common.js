@@ -44,6 +44,7 @@ export default {
     selectorTotal: 0,
     ruleTotal: 0,
     currentSelector: "",
+    latestRuleQuery: null,
   },
 
   effects: {
@@ -83,33 +84,32 @@ export default {
               namespaceId,
             },
           });
-        } else {
-          yield put({
-            type: "saveRule",
-            payload: {
-              ruleTotal: 0,
-              ruleList: [],
-            },
-          });
         }
       }
     },
-    *fetchRule({ payload }, { call, put }) {
-      const json = yield call(getAllRules, payload);
-      if (json.code === 200) {
-        let { page, dataList } = json.data;
-        dataList = dataList.map((item) => {
-          item.key = item.id;
-          return item;
-        });
-        yield put({
-          type: "saveRule",
-          payload: {
-            ruleTotal: page.totalCount,
-            ruleList: dataList,
-          },
-        });
-      }
+    *fetchRule({ payload }, { call, put, select }) {
+      const query = { ...payload };
+      const isActive = ({ common, global }) =>
+        common.currentSelector?.id === query.selectorId &&
+        global.currentNamespaceId === query.namespaceId;
+      // A delayed reload for another selector must not replace the active query.
+      if (!query.selectorId || !(yield select(isActive))) return;
+
+      yield put({ type: "startRuleQuery", payload: query });
+      const json = yield call(getAllRules, query);
+      const isCurrent = yield select(
+        (state) => state.common.latestRuleQuery === query && isActive(state),
+      );
+      if (!isCurrent || json.code !== 200) return;
+
+      const { page, dataList } = json.data;
+      yield put({
+        type: "saveRule",
+        payload: {
+          ruleTotal: page.totalCount,
+          ruleList: dataList.map((item) => ({ ...item, key: item.id })),
+        },
+      });
     },
     *addSelector(params, { call, put }) {
       const { payload, callback, fetchValue } = params;
@@ -327,9 +327,13 @@ export default {
       };
     },
 
+    startRuleQuery(state, { payload }) {
+      return { ...state, latestRuleQuery: payload };
+    },
     saveRule(state, { payload }) {
       return {
         ...state,
+        latestRuleQuery: null,
         ruleList: payload.ruleList,
         ruleTotal: payload.ruleTotal,
       };
@@ -338,6 +342,9 @@ export default {
       return {
         ...state,
         currentSelector: payload.currentSelector,
+        latestRuleQuery: null,
+        ruleList: [],
+        ruleTotal: 0,
       };
     },
     resetData() {
@@ -347,6 +354,7 @@ export default {
         selectorTotal: 0,
         ruleTotal: 0,
         currentSelector: "",
+        latestRuleQuery: null,
       };
     },
   },

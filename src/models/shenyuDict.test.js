@@ -28,11 +28,33 @@ jest.mock("../services/api", () => ({
   batchDeleteShenYuDict: jest.fn(),
   updateShenYuDictEnabled: jest.fn(),
   fetchShenYuDicts: jest.fn(),
+  fetchShenYuDictByType: jest.fn(),
 }));
 jest.mock("../components/ui/feedback", () => ({
   message: { success: jest.fn(), warn: jest.fn() },
 }));
 jest.mock("../utils/IntlUtils", () => ({ getIntlContent: (key) => key }));
+
+function setup() {
+  const app = createApp({ history: createMemoryHistory() });
+  app.model({
+    ...model,
+    state: { ...model.state, shenyuDictMap: {} },
+    effects: { ...model.effects },
+    reducers: { ...model.reducers },
+  });
+  app.start();
+  const store = app._store; // eslint-disable-line no-underscore-dangle
+  return { app, store };
+}
+
+function fetchEnvironments(store, callBack) {
+  return store.dispatch({
+    type: "shenyuDict/fetchByType",
+    payload: { type: "apidocEnv", callBack },
+  });
+}
+
 it.each([
   ["add", "addShenYuDict"],
   ["update", "updateShenYuDict"],
@@ -41,14 +63,7 @@ it.each([
 ])(
   "refreshes %s through a real effect while preserving the model and query",
   async (effect, service) => {
-    const app = createApp({ history: createMemoryHistory() });
-    app.model({
-      ...model,
-      effects: { ...model.effects },
-      reducers: { ...model.reducers },
-    });
-    app.start();
-    const store = app._store; // eslint-disable-line no-underscore-dangle
+    const { app, store } = setup();
     const query = {
       type: "custom",
       dictCode: "zero",
@@ -65,6 +80,17 @@ it.each([
       },
     });
     try {
+      const environment = { id: "old", dictName: "Staging", enabled: true };
+      api.fetchShenYuDictByType
+        .mockReset()
+        .mockResolvedValueOnce({ code: 200, data: [environment] })
+        .mockResolvedValueOnce({ code: 200, data: [] });
+      const onLoad = jest.fn();
+      await fetchEnvironments(store, onLoad);
+      await fetchEnvironments(store, onLoad);
+      expect(api.fetchShenYuDictByType).toHaveBeenCalledTimes(1);
+      expect(onLoad).toHaveBeenCalledWith([{ ...environment, key: "old" }]);
+
       const callback = jest.fn();
       await store.dispatch({
         type: `shenyuDict/${effect}`,
@@ -83,8 +109,74 @@ it.each([
       );
       expect(store.getState().shenyuDict.shenyuDictMap).toEqual({});
       expect(callback).toHaveBeenCalledTimes(1);
+      await fetchEnvironments(store, onLoad);
+      expect(api.fetchShenYuDictByType).toHaveBeenCalledTimes(2);
+      expect(onLoad).toHaveBeenLastCalledWith([]);
     } finally {
       app.unmodel("shenyuDict");
     }
   },
 );
+
+it("keeps the cached environments when disabling one fails", async () => {
+  const { app, store } = setup();
+  const staging = { id: "stage", dictName: "Staging", enabled: true };
+  api.fetchShenYuDictByType
+    .mockReset()
+    .mockResolvedValue({ code: 200, data: [staging] });
+  api.updateShenYuDictEnabled.mockResolvedValue({ code: 500 });
+  try {
+    const onLoad = jest.fn();
+    await fetchEnvironments(store, onLoad);
+    await store.dispatch({
+      type: "shenyuDict/updateEn",
+      payload: { list: [staging.id], enabled: false },
+    });
+    await fetchEnvironments(store, onLoad);
+    expect(api.fetchShenYuDictByType).toHaveBeenCalledTimes(1);
+    expect(onLoad).toHaveBeenCalledTimes(2);
+    expect(onLoad).toHaveBeenLastCalledWith([{ ...staging, key: staging.id }]);
+  } finally {
+    app.unmodel("shenyuDict");
+  }
+});
+
+it("keeps a late lookup from restoring a disabled API Docs environment", async () => {
+  const { app, store } = setup();
+  const staging = { id: "stage", dictName: "Staging", enabled: true };
+  const disabled = { ...staging, enabled: false };
+  let resolveLookup;
+  api.fetchShenYuDictByType
+    .mockReset()
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveLookup = resolve;
+      }),
+    )
+    .mockResolvedValue({ code: 200, data: [disabled] });
+  api.updateShenYuDictEnabled.mockResolvedValue({ code: 200 });
+  api.fetchShenYuDicts.mockResolvedValue({
+    code: 200,
+    data: { dataList: [disabled], page: { totalCount: 1 } },
+  });
+  try {
+    const onLoad = jest.fn();
+    const pending = fetchEnvironments(store, onLoad);
+    await store.dispatch({
+      type: "shenyuDict/updateEn",
+      payload: { list: [staging.id], enabled: false },
+      fetchValue: { currentPage: 1, pageSize: 12 },
+    });
+    await fetchEnvironments(store, onLoad);
+    resolveLookup({ code: 200, data: [staging] });
+    await pending;
+    await fetchEnvironments(store, onLoad);
+    expect(api.fetchShenYuDictByType).toHaveBeenCalledTimes(2);
+    expect(onLoad).toHaveBeenCalledTimes(3);
+    expect(onLoad).not.toHaveBeenCalledWith([
+      expect.objectContaining({ enabled: true }),
+    ]);
+  } finally {
+    app.unmodel("shenyuDict");
+  }
+});

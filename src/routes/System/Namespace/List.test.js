@@ -179,6 +179,29 @@ it("keeps the requested namespace filter distinct from the current namespace", (
   );
 });
 
+it.each([
+  ["name", "SHENYU.NAMESPACE.INPUTNAME"],
+  ["namespaceId", "SHENYU.NAMESPACE.INPUTNAMESPACEID"],
+])("returns to page one when the %s filter changes", (field, placeholder) => {
+  const { dispatch } = setup();
+  fireEvent.click(
+    screen.queryByTitle("Next Page") || screen.getByLabelText("Next"),
+  );
+  dispatch.mockClear();
+  fireEvent.change(screen.getByPlaceholderText(placeholder), {
+    target: { value: "orders" },
+  });
+  expect(dispatch).toHaveBeenCalledTimes(1);
+  expect(dispatch).toHaveBeenCalledWith({
+    type: "namespace/fetch",
+    payload: expect.objectContaining({
+      [field]: "orders",
+      currentPage: 1,
+      pageSize: 12,
+    }),
+  });
+});
+
 it("issues one server request for a page change", () => {
   const { dispatch } = setup();
   dispatch.mockClear();

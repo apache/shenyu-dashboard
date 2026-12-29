@@ -35,6 +35,7 @@ import { message } from "../../../components/ui/feedback";
 import { Link } from "../../../runtime/router";
 import AddModal from "./AddModal";
 import { getCurrentLocale, getIntlContent } from "../../../utils/IntlUtils";
+import { getPageAfterDelete } from "../../../utils/pagination";
 import AuthButton from "../../../utils/AuthButton";
 import { sortByNumber } from "../../../utils/sorter";
 import { formatJsonObject } from "../../../utils/jsonObject";
@@ -211,16 +212,22 @@ export default class Plugin extends Component {
 
   deleteClick = () => {
     const { dispatch } = this.props;
-    const { selectedRowKeys } = this.state;
+    const { selectedRowKeys, currentPage, pageSize } = this.state;
     if (selectedRowKeys && selectedRowKeys.length > 0) {
+      const nextPage = getPageAfterDelete(
+        this.props.plugin.total,
+        selectedRowKeys.length,
+        currentPage,
+        pageSize,
+      );
       dispatch({
         type: "plugin/delete",
         payload: {
           list: selectedRowKeys,
         },
-        fetchValue: this.currentQueryPayload(),
+        fetchValue: this.currentQueryPayload({ currentPage: nextPage }),
         callback: () => {
-          this.setState({ selectedRowKeys: [] });
+          this.setState({ selectedRowKeys: [], currentPage: nextPage });
           refreshAuthMenus({ dispatch });
         },
       });
