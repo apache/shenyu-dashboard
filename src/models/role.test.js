@@ -216,14 +216,15 @@ it("reloads the list and the role choices with the current filters", () => {
   const put = jest.fn();
   const iterator = model.effects.reload({ fetchValue }, { put });
 
-  expect(iterator.next().value).toEqual(
-    put({
-      type: "fetch",
-      payload: { roleName: "admin", currentPage: 2, pageSize: 20 },
-    }),
-  );
-  expect(iterator.next().value).toEqual(put({ type: "fetchAll" }));
+  iterator.next();
+  iterator.next();
   expect(iterator.next().done).toBe(true);
+  expect(put).toHaveBeenCalledTimes(2);
+  expect(put).toHaveBeenNthCalledWith(1, {
+    type: "fetch",
+    payload: { roleName: "admin", currentPage: 2, pageSize: 20 },
+  });
+  expect(put).toHaveBeenNthCalledWith(2, { type: "fetchAll" });
 });
 
 it("keeps unrelated role state when a page loads", () => {
