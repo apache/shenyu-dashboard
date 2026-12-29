@@ -20,6 +20,7 @@ import Button from "@douyinfe/semi-ui/lib/es/button";
 import Tabs from "@douyinfe/semi-ui/lib/es/tabs";
 import Radio from "@douyinfe/semi-ui/lib/es/radio";
 import ReactJson from "@microlink/react-json-view";
+import isPlainObject from "lodash/isPlainObject";
 import Input from "../../../components/ui/Input";
 import Modal from "../../../components/ui/Modal";
 import { message } from "../../../components/ui/feedback";
@@ -286,11 +287,17 @@ class JsonEditModal extends Component {
   };
 
   handleCopyToClipboard = () => {
-    const { editMode } = this.state;
-    const textToCopy =
-      editMode === "separate"
-        ? this.state.flattenedText
-        : this.state.unifiedText;
+    const { editMode, flattenedText, unifiedText, toolName, parseError } =
+      this.state;
+    let textToCopy = editMode === "separate" ? flattenedText : unifiedText;
+    if (editMode === "separate" && !parseError) {
+      const tool = JSON.parse(flattenedText);
+      if (isPlainObject(tool) && tool.name !== toolName) {
+        tool.name = toolName;
+        const indent = flattenedText.includes("\n") ? 2 : 0;
+        textToCopy = JSON.stringify(tool, null, indent);
+      }
+    }
 
     clipboardCopy(textToCopy)
       .then((copied) => {
