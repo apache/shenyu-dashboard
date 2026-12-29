@@ -12,6 +12,7 @@ npm-debug.log*
 yarn-error.log
 
 /coverage
+/test-results
 .idea
 yarn.lock
 pnpm-lock.yaml
