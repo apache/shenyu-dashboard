@@ -33,6 +33,7 @@ export default {
   state: {
     shenyuDictList: [],
     shenyuDictMap: {},
+    cacheVersion: 0,
     total: 0,
   },
 
@@ -72,6 +73,7 @@ export default {
       const { payload, callback, fetchValue } = params;
       const json = yield call(addShenYuDict, payload);
       if (json.code === 200) {
+        yield put({ type: "invalidateByType" });
         message.success(getIntlContent("SHENYU.COMMON.RESPONSE.ADD.SUCCESS"));
         callback();
         yield put({ type: "reload", fetchValue });
@@ -91,6 +93,7 @@ export default {
       const { payload, callback, fetchValue } = params;
       const json = yield call(updateShenYuDict, payload);
       if (json.code === 200) {
+        yield put({ type: "invalidateByType" });
         message.success(
           getIntlContent("SHENYU.COMMON.RESPONSE.UPDATE.SUCCESS"),
         );
@@ -105,6 +108,7 @@ export default {
       const { list } = payload;
       const json = yield call(batchDeleteShenYuDict, { list });
       if (json.code === 200) {
+        yield put({ type: "invalidateByType" });
         message.success(
           getIntlContent("SHENYU.COMMON.RESPONSE.DELETE.SUCCESS"),
         );
@@ -118,6 +122,7 @@ export default {
       const { payload, fetchValue, callback } = params;
       const json = yield call(updateShenYuDictEnabled, payload);
       if (json.code === 200) {
+        yield put({ type: "invalidateByType" });
         message.success(
           getIntlContent("SHENYU.COMMON.RESPONSE.UPDATE.SUCCESS"),
         );
@@ -129,29 +134,26 @@ export default {
     },
     *fetchByType(params, { call, put, select }) {
       const { payload } = params;
-      let callback = payload.callBack;
-      let shenyuDictMap = yield select(
-        (state) => state.shenyuDict.shenyuDictMap || {},
+      const { type, callBack } = payload;
+      const { shenyuDictMap, cacheVersion } = yield select(
+        (state) => state.shenyuDict,
       );
-      if (shenyuDictMap[payload.type]) {
-        callback(shenyuDictMap[payload.type]);
-      } else {
-        const json = yield call(fetchShenYuDictByType, payload);
-        if (json.code === 200) {
-          let dataList = json.data.map((item) => {
-            item.key = item.id;
-            return item;
-          });
-          shenyuDictMap[payload.type] = dataList;
-          yield put({
-            type: "saveShenYuDictMap",
-            payload: {
-              shenyuDictMap,
-            },
-          });
-          callback(dataList);
-        }
+      if (shenyuDictMap[type]) {
+        callBack(shenyuDictMap[type]);
+        return;
       }
+      const json = yield call(fetchShenYuDictByType, payload);
+      if (json.code !== 200) return;
+
+      // A write during the lookup made this response stale. Use the new cache.
+      const version = yield select((state) => state.shenyuDict.cacheVersion);
+      if (version !== cacheVersion) {
+        yield put.resolve({ type: "fetchByType", payload });
+        return;
+      }
+      const dataList = json.data.map((item) => ({ ...item, key: item.id }));
+      yield put({ type: "saveShenYuDictMap", payload: { type, dataList } });
+      callBack(dataList);
     },
   },
   reducers: {
@@ -163,10 +165,21 @@ export default {
       };
     },
 
+    invalidateByType(state) {
+      return {
+        ...state,
+        shenyuDictMap: {},
+        cacheVersion: state.cacheVersion + 1,
+      };
+    },
+
     saveShenYuDictMap(state, { payload }) {
       return {
         ...state,
-        shenyuDictMap: payload.shenyuDictMap,
+        shenyuDictMap: {
+          ...state.shenyuDictMap,
+          [payload.type]: payload.dataList,
+        },
       };
     },
   },
