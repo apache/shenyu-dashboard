@@ -55,6 +55,32 @@ it("includes the active namespace when refreshing after delete", () => {
     fetchValue: {
       currentPage: 3,
       pageSize: 20,
+      name: "",
+      namespaceId: "namespace-1",
+    },
+  });
+});
+
+it("reloads the submitted name after delete even if the search input has changed", () => {
+  const dispatch = jest.fn();
+  const component = new DiscoveryProxy({
+    dispatch,
+    currentNamespaceId: "namespace-1",
+    currentPage: 1,
+    pageSize: 6,
+  });
+  component.state.searchKey = "orders";
+  component.searchSelector();
+  component.state.searchKey = "billing";
+  component.handleDelete("selector-1");
+
+  expect(dispatch).toHaveBeenLastCalledWith({
+    type: "discovery/delete",
+    payload: { list: ["selector-1"] },
+    fetchValue: {
+      currentPage: 1,
+      pageSize: 6,
+      name: "orders",
       namespaceId: "namespace-1",
     },
   });

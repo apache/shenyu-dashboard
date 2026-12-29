@@ -50,6 +50,7 @@ const { Title } = Typography;
 export default class DiscoveryProxy extends Component {
   constructor(props) {
     super(props);
+    this.submittedName = "";
     this.state = {
       discoveryDics: [],
       searchKey: "",
@@ -129,6 +130,7 @@ export default class DiscoveryProxy extends Component {
       },
     });
     const { searchKey } = this.state;
+    this.submittedName = searchKey;
     this.props.dispatch({
       type: "discovery/fetchProxySelectors",
       payload: {
@@ -435,6 +437,7 @@ export default class DiscoveryProxy extends Component {
       fetchValue: {
         currentPage,
         pageSize,
+        name: this.submittedName,
         namespaceId: currentNamespaceId,
       },
     });
