@@ -33,15 +33,22 @@ it.each([401, 403, 404, 500])(
     const put = jest.fn();
     const iterator = model.effects.query({ payload: { code } }, { call, put });
 
-    expect(iterator.next().value).toEqual(call(query, code));
-    expect(iterator.next().value).toEqual(
-      put({ type: "router/push", payload: `/exception/${code}` }),
-    );
-    expect(iterator.next().value).toEqual(
-      put({ type: "trigger", payload: code }),
-    );
+    iterator.next();
+    iterator.next();
+    iterator.next();
     expect(iterator.next().done).toBe(true);
-    expect(routerRedux.push).toHaveBeenCalledWith(`/exception/${code}`);
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(call).toHaveBeenNthCalledWith(1, query, code);
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(put).toHaveBeenNthCalledWith(1, {
+      type: "router/push",
+      payload: `/exception/${code}`,
+    });
+    expect(put).toHaveBeenNthCalledWith(2, {
+      type: "trigger",
+      payload: code,
+    });
+    expect(routerRedux.push).toHaveBeenLastCalledWith(`/exception/${code}`);
   },
 );
 
