@@ -135,6 +135,12 @@ it.each(["loaded", "pending", "empty", "object"])(
         label: field,
         dataType: 1,
       }));
+      fields.push({
+        field: "discoveryHandler",
+        label: "discoveryHandler",
+        dataType: 2,
+        defaultValue: "url,protocol,status,weight",
+      });
       act(() => payload.callBack([fields]));
       expect(screen.getByDisplayValue("80")).toBeTruthy();
       expect(screen.getByDisplayValue("roundRobin")).toBeTruthy();

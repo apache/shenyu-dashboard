@@ -142,7 +142,7 @@ export class ProxySelectorModalComponent extends Component {
 
         // The handler refers to the url, status, weight, protocol, etc. of the discovery module.
         let handler = storedJson(this.props.data?.handler);
-        if (defaultValueList?.length) {
+        if (this.props.discoveryType !== "local" && defaultValueList?.length) {
           const mapping = {};
           defaultValueList.forEach((item) => {
             if (values[item] !== undefined) {
