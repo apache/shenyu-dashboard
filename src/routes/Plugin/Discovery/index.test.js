@@ -187,7 +187,7 @@ it("opens a blank TCP add form after editing a selector in another namespace", (
   };
   const component = new DiscoveryProxy({
     currentNamespaceId: "old",
-    plugins: [{ name: "tcp", id: "tcp-id" }],
+    plugins: [{ name: "tcp", id: "tcp-binding", pluginId: "42" }],
     proxySelectorList: [selector],
     dispatch: jest.fn(),
   });
@@ -195,6 +195,7 @@ it("opens a blank TCP add form after editing a selector in another namespace", (
     component.state = { ...component.state, ...update };
   };
   component.updateSelector(selector.id);
+  expect(component.state.popup.props.pluginId).toBe("42");
   expect(component.state.popup.props.data.name).toBe("old name");
   const prevProps = component.props;
   component.props = { ...prevProps, currentNamespaceId: "new" };
@@ -202,6 +203,7 @@ it("opens a blank TCP add form after editing a selector in another namespace", (
   expect(component.state.popup).toBe("");
   component.addSelector(null, "local");
   expect(component.state.popup.props).toMatchObject({
+    pluginId: "42",
     isAdd: true,
     data: { name: "", forwardPort: "" },
     recordCount: 0,

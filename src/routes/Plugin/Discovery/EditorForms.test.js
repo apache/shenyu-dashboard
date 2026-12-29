@@ -95,6 +95,61 @@ it("submits proxy selector with original upstream identity and disabled gray", a
     upstreams: [{ ...row, url: "changed.invalid:8080" }],
   });
 });
+it.each(["loaded", "pending", "empty", "object"])(
+  "keeps TCP selector properties when field definitions are %s",
+  async (state) => {
+    const dispatch = jest.fn();
+    const handleOk = jest.fn();
+    const props = { clientMaxConnections: "80", loadBalance: "roundRobin" };
+    render(
+      <Proxy
+        pluginId="42"
+        discoveryDicts={[]}
+        discoveryType="local"
+        typeEnums={["local"]}
+        dispatch={dispatch}
+        isAdd={false}
+        data={{
+          name: "fixture",
+          forwardPort: 9000,
+          props: state === "object" ? props : JSON.stringify(props),
+          handler: '{"address":"url"}',
+          discovery: { type: "local", props: "{}" },
+        }}
+        discoveryUpstreams={[]}
+        recordCount={0}
+        handleOk={handleOk}
+        handleCancel={jest.fn()}
+      />,
+    );
+    const { payload } = dispatch.mock.calls[0][0];
+    expect(payload).toMatchObject({
+      pluginId: "42",
+      type: 1,
+      handle: JSON.stringify(props),
+    });
+    if (state === "loaded") {
+      const fields = Object.entries(props).map(([field, value]) => ({
+        field,
+        value,
+        label: field,
+        dataType: 1,
+      }));
+      act(() => payload.callBack([fields]));
+      expect(screen.getByDisplayValue("80")).toBeTruthy();
+      expect(screen.getByDisplayValue("roundRobin")).toBeTruthy();
+    } else if (state === "empty") {
+      act(() => payload.callBack([]));
+    }
+    fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+    await waitFor(() => expect(handleOk).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(handleOk.mock.calls[0][0].props)).toEqual(props);
+    expect(JSON.parse(handleOk.mock.calls[0][0].handler)).toEqual({
+      address: "url",
+    });
+  },
+);
+
 it("keeps registry connection fields readonly while renaming configuration", async () => {
   const handleOk = jest.fn();
   render(

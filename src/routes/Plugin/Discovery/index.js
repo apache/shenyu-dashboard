@@ -259,7 +259,7 @@ export default class DiscoveryProxy extends Component {
     this.setState({
       popup: (
         <ConnectedProxySelectorModal
-          pluginId={plugin.id}
+          pluginId={plugin.pluginId}
           recordCount={0}
           data={{
             name: "",
@@ -373,7 +373,7 @@ export default class DiscoveryProxy extends Component {
           isAdd={false}
           isSetConfig={isSetConfig}
           data={data}
-          pluginId={plugin.id}
+          pluginId={plugin.pluginId}
           discoveryDicts={discoveryDics}
           handleOk={(values) => {
             const {

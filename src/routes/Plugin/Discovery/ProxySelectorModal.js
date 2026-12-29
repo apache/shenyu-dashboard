@@ -36,11 +36,17 @@ import { findKeyByValue } from "../../../utils/utils";
 import { getUpstreamLabels } from "../../../utils/upstreamLabels";
 import { checkRulePattern } from "../../../utils/regExpRule";
 import EditableFormTable from "./DiscoveryUpstreamTable";
-import { getDefaultValueList, getDiscoveryProps } from "./optionalFields";
+import { getDefaultValueList } from "./optionalFields";
 
 const FormItem = Form.Item;
 const { TabPane } = Tabs;
 const { Option } = Select;
+
+function storedJson(value) {
+  return typeof value === "string" && value
+    ? value
+    : JSON.stringify(value || {});
+}
 
 export class ProxySelectorModalComponent extends Component {
   constructor(props) {
@@ -61,7 +67,6 @@ export class ProxySelectorModalComponent extends Component {
     const { isAdd, isSetConfig, discoveryType, data, pluginId, dispatch } =
       this.props;
     const { discoveryDicts } = this.props;
-    const props = getDiscoveryProps(this.props.data?.props);
 
     if (!isAdd || isSetConfig) {
       this.setState({
@@ -82,7 +87,7 @@ export class ProxySelectorModalComponent extends Component {
       payload: {
         pluginId,
         type,
-        handle: Object.keys(props).length === 0 ? "" : props,
+        handle: storedJson(data?.props),
         isHandleArray: false,
         callBack: (pluginHandles) => {
           if (Object.keys(pluginHandles).length > 0) {
@@ -136,25 +141,26 @@ export class ProxySelectorModalComponent extends Component {
         const discoveryProps = JSON.stringify(discoveryPropsJson);
 
         // The handler refers to the url, status, weight, protocol, etc. of the discovery module.
-        let handler = {};
-        if (defaultValueList !== null) {
+        let handler = storedJson(this.props.data?.handler);
+        if (defaultValueList?.length) {
+          const mapping = {};
           defaultValueList.forEach((item) => {
             if (values[item] !== undefined) {
-              handler[values[item]] = item;
+              mapping[values[item]] = item;
             }
           });
+          handler = JSON.stringify(mapping);
         }
-        handler = JSON.stringify(handler);
 
-        let handleResult = [];
-        handleResult[0] = {};
-        if (Object.keys(pluginHandleList).length > 0) {
-          pluginHandleList[0].forEach((item) => {
-            handleResult[0][item.field] = values[item.field + 0];
+        // A pending or empty field lookup leaves no controls to read.
+        let props = storedJson(this.props.data?.props);
+        if (pluginHandleList[0]?.length) {
+          const settings = {};
+          pluginHandleList[0].forEach(({ field }) => {
+            settings[field] = values[field + 0];
           });
+          props = JSON.stringify(settings);
         }
-        // The props refer to the properties of each plug-in
-        let props = JSON.stringify(handleResult[0]);
         handleOk({
           name,
           forwardPort,
