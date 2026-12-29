@@ -33,16 +33,24 @@ export default {
   state: {
     userList: [],
     total: 0,
+    latestQuery: null,
   },
 
   effects: {
     *fetch(params, { call, put, select }) {
-      const { payload } = params;
-      const json = yield call(getAllMetadata, payload);
-      const namespaceId = yield select(
-        ({ global }) => global.currentNamespaceId,
+      const query = { ...params.payload };
+      const isActiveNamespace = ({ global }) =>
+        global.currentNamespaceId === query.namespaceId;
+      // A late reload from another namespace must not supersede the active query.
+      if (!(yield select(isActiveNamespace))) return;
+
+      yield put({ type: "startQuery", payload: query });
+      const json = yield call(getAllMetadata, query);
+      const isCurrent = yield select(
+        (state) =>
+          state.metadata.latestQuery === query && isActiveNamespace(state),
       );
-      if (namespaceId !== payload.namespaceId) {
+      if (!isCurrent) {
         return;
       }
       if (json.code === 200) {
@@ -141,6 +149,9 @@ export default {
   },
 
   reducers: {
+    startQuery(state, { payload }) {
+      return { ...state, latestQuery: payload };
+    },
     saveUsers(state, { payload }) {
       return {
         ...state,
