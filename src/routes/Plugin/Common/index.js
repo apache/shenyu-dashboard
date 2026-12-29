@@ -968,7 +968,7 @@ export default class Common extends Component {
         namespaceId: currentNamespaceId,
       },
       callback: () => {
-        this.setState({ ruleSelectedRowKeys: [] });
+        this.setState({ ruleSelectedRowKeys: [], rulePage: currentPage });
       },
     });
   };
