@@ -158,11 +158,11 @@ export default class Namespace extends Component {
   };
 
   searchOnchange = (e) => {
-    this.setState({ name: e.target.value }, this.query);
+    this.setState({ name: e.target.value, currentPage: 1 }, this.query);
   };
 
   searchNamespaceIdOnchange = (e) => {
-    this.setState({ namespaceId: e.target.value }, this.query);
+    this.setState({ namespaceId: e.target.value, currentPage: 1 }, this.query);
   };
 
   searchClick = () => {
