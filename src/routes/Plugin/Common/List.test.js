@@ -15,15 +15,36 @@
  * limitations under the License.
  */
 
+import "regenerator-runtime/runtime";
 import React from "react";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { Provider } from "react-redux";
+import { createMemoryHistory } from "history";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { runSaga } from "redux-saga";
 import { call, put } from "redux-saga/effects";
 import common from "../../../models/common";
-import { deleteSelector } from "../../../services/api";
+import createApp from "../../../runtime/createApp";
+import {
+  deleteSelector,
+  enableRule,
+  getAllRules,
+  getAllSelectors,
+} from "../../../services/api";
 import ConnectedCommon from "./index";
 
-jest.mock("../../../services/api", () => ({ deleteSelector: jest.fn() }));
+jest.mock("../../../services/api", () => ({
+  deleteSelector: jest.fn(),
+  enableRule: jest.fn(),
+  getAllRules: jest.fn(),
+  getAllSelectors: jest.fn(),
+}));
 
 jest.mock("./Selector", () => () => null);
 jest.mock("./Rule", () => () => null);
@@ -43,16 +64,20 @@ jest.mock("../../../utils/IntlUtils", () => ({
   getCurrentLocale: jest.fn(),
 }));
 const Common = ConnectedCommon.WrappedComponent;
+const makeSelectors = () => [
+  { id: "s1", name: "Selector One", sort: 1, enabled: true },
+  { id: "s2", name: "Selector Two", sort: 2, enabled: false },
+];
+const plugins = [
+  { pluginId: "5", name: "divide", config: "{}", enabled: true },
+];
 function mount() {
   const dispatch = jest.fn();
-  const selectors = [
-    { id: "s1", name: "Selector One", sort: 1, enabled: true },
-    { id: "s2", name: "Selector Two", sort: 2, enabled: false },
-  ];
+  const selectors = makeSelectors();
   render(
     <Common
       dispatch={dispatch}
-      plugins={[{ pluginId: "5", name: "divide", config: "{}", enabled: true }]}
+      plugins={plugins}
       currentNamespaceId="ns"
       match={{ params: { id: "divide", index: "Proxy" } }}
       selectorList={selectors}
@@ -183,3 +208,106 @@ it.each([
     expect(secondCheckbox.checked).toBe(true);
   },
 );
+
+describe("rule requests", () => {
+  const page = (dataList) => ({
+    code: 200,
+    data: { dataList, page: { totalCount: dataList.length } },
+  });
+  const rule = (id) => page([{ id, name: id, enabled: false, handle: "{}" }]);
+  let app;
+  let store;
+  let first;
+
+  beforeEach(async () => {
+    app = createApp({ history: createMemoryHistory() });
+    app.model({
+      namespace: "global",
+      state: { plugins, currentNamespaceId: "ns" },
+    });
+    app.model({ namespace: "loading", state: { effects: {} } });
+    app.model({
+      ...common,
+      effects: { ...common.effects },
+      reducers: { ...common.reducers },
+    });
+    app.start();
+    store = app._store; // eslint-disable-line no-underscore-dangle
+    first = Promise.withResolvers();
+    getAllSelectors.mockResolvedValueOnce(page(makeSelectors()));
+    getAllRules.mockReset().mockReturnValueOnce(first.promise);
+    render(
+      <Provider store={store}>
+        <ConnectedCommon match={{ params: { id: "divide" } }} />
+      </Provider>,
+    );
+    await screen.findByText("Selector Two");
+  });
+
+  afterEach(() => {
+    cleanup();
+    app.unmodel("common");
+  });
+
+  it("toggles only the active selector's rule after a late response", async () => {
+    getAllRules.mockResolvedValueOnce(rule("rule-s2"));
+    fireEvent.click(screen.getByText("Selector Two"));
+    await screen.findByText("rule-s2");
+    await act(async () => first.resolve(rule("rule-s1")));
+    const row = screen.getByText("rule-s2").closest("tr");
+    enableRule.mockResolvedValueOnce({ code: 200 });
+    getAllRules.mockResolvedValueOnce(rule("rule-s2"));
+    await act(async () => fireEvent.click(within(row).getByRole("switch")));
+    expect(enableRule).toHaveBeenCalledWith({
+      list: ["rule-s2"],
+      namespaceId: "ns",
+      enabled: true,
+    });
+  });
+
+  it("removes the previous rule controls while the new selector loads", async () => {
+    await act(async () => first.resolve(rule("rule-s1")));
+    const next = Promise.withResolvers();
+    getAllRules.mockReturnValueOnce(next.promise);
+    fireEvent.click(screen.getByText("Selector Two"));
+    expect(screen.queryByText("rule-s1")).toBeNull();
+    expect(store.getState().common.ruleTotal).toBe(0);
+    // A write started on the first selector may finish after the switch.
+    await act(async () => {
+      await store.dispatch({
+        type: "common/reloadRule",
+        fetchValue: { selectorId: "s1", namespaceId: "ns" },
+      });
+    });
+    expect(getAllRules).toHaveBeenCalledTimes(2);
+    await act(async () => next.resolve(rule("rule-s2")));
+    expect(screen.getByText("rule-s2")).toBeTruthy();
+  });
+
+  it("keeps the rule list empty after a selector search with no matches", async () => {
+    getAllSelectors.mockResolvedValueOnce(page([]));
+    const search = screen.getByPlaceholderText(
+      "SHENYU.PLUGIN.SEARCH.SELECTOR.NAME",
+    );
+    fireEvent.change(search, { target: { value: "missing" } });
+    await act(async () => fireEvent.submit(search.closest("form")));
+    expect(screen.queryByText("Selector One")).toBeNull();
+    await act(async () => first.resolve(rule("rule-s1")));
+    expect(store.getState().common).toMatchObject({
+      ruleTotal: 0,
+      ruleList: [],
+    });
+  });
+
+  it("keeps the latest rule search within one selector", async () => {
+    getAllRules.mockResolvedValueOnce(rule("match"));
+    const search = screen.getByPlaceholderText(
+      "SHENYU.PLUGIN.SEARCH.RULE.NAME",
+    );
+    fireEvent.change(search, { target: { value: "match" } });
+    fireEvent.submit(search.closest("form"));
+    await screen.findByText("match");
+    await act(async () => first.resolve(rule("old")));
+    expect(screen.getByText("match")).toBeTruthy();
+  });
+});
