@@ -89,7 +89,7 @@ export default {
         message.success(
           getIntlContent("SHENYU.COMMON.RESPONSE.DELETE.SUCCESS"),
         );
-        // callback();
+        yield put({ type: "setCurrentPage", payload: fetchValue });
         yield put({ type: "reload", fetchValue });
       } else {
         message.warn(json.message);

@@ -113,6 +113,7 @@ it("includes the active namespace when refreshing after delete", () => {
   const component = new DiscoveryProxy({
     currentNamespaceId: "namespace-1",
     currentPage: 3,
+    totalPage: 49,
     pageSize: 20,
     dispatch,
   });
@@ -133,6 +134,29 @@ it("includes the active namespace when refreshing after delete", () => {
   });
 });
 
+it("reloads the first TCP page when deleting the seventh selector", () => {
+  const dispatch = jest.fn();
+  const component = new DiscoveryProxy({
+    dispatch,
+    currentNamespaceId: "namespace-1",
+    currentPage: 2,
+    pageSize: 6,
+    totalPage: 7,
+  });
+  component.onPageChange(2, 6);
+  component.handleDelete("selector-7");
+  expect(dispatch).toHaveBeenLastCalledWith({
+    type: "discovery/delete",
+    payload: { list: ["selector-7"] },
+    fetchValue: {
+      currentPage: 1,
+      pageSize: 6,
+      name: "",
+      namespaceId: "namespace-1",
+    },
+  });
+});
+
 it("reloads the submitted name after delete even if the search input has changed", () => {
   const dispatch = jest.fn();
   const component = new DiscoveryProxy({
@@ -140,6 +164,7 @@ it("reloads the submitted name after delete even if the search input has changed
     currentNamespaceId: "namespace-1",
     currentPage: 1,
     pageSize: 6,
+    totalPage: 1,
   });
   component.state.searchKey = "orders";
   component.searchSelector();

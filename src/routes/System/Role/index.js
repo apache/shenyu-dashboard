@@ -29,6 +29,7 @@ import styles from "./index.module.less";
 import { message } from "../../../components/ui/feedback";
 import AddModal from "./AddModal";
 import { getIntlContent } from "../../../utils/IntlUtils";
+import { getPageAfterDelete } from "../../../utils/pagination";
 import AuthButton from "../../../utils/AuthButton";
 
 @connect(({ role, resource, loading, global }) => ({
@@ -142,6 +143,12 @@ export default class Role extends Component {
     const { dispatch } = this.props;
     const { roleName, currentPage, pageSize, selectedRowKeys } = this.state;
     if (selectedRowKeys && selectedRowKeys.length > 0) {
+      const nextPage = getPageAfterDelete(
+        this.props.role.total,
+        selectedRowKeys.length,
+        currentPage,
+        pageSize,
+      );
       dispatch({
         type: "role/delete",
         payload: {
@@ -149,11 +156,11 @@ export default class Role extends Component {
         },
         fetchValue: {
           roleName,
-          currentPage,
+          currentPage: nextPage,
           pageSize,
         },
         callback: () => {
-          this.setState({ selectedRowKeys: [] });
+          this.setState({ selectedRowKeys: [], currentPage: nextPage });
         },
       });
     } else {

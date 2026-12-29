@@ -82,11 +82,33 @@ const makeSearchComponent = (plugins = [{ name: "divide", pluginId: "5" }]) => {
     selectorName: "demo",
   };
   component.setState = (update, callback) => {
-    component.state = { ...component.state, ...update };
+    const next =
+      typeof update === "function" ? update(component.state) : update;
+    component.state = { ...component.state, ...next };
     if (callback) callback();
   };
   return { component, dispatch };
 };
+
+it("reloads page two when deleting the only selector on page three", () => {
+  const { component, dispatch } = makeSearchComponent();
+  component.props = { ...component.props, selectorTotal: 101 };
+  component.state.selectorSelectedRowKeys = ["first", "last"];
+  component.deleteSelector({ id: "last" });
+  const [deletion] = dispatch.mock.calls[0];
+  expect(deletion.fetchValue).toEqual({
+    currentPage: 2,
+    pageSize: 50,
+    pluginId: "5",
+    name: "demo",
+    rulePageSize: 12,
+    namespaceId: "namespace-1",
+  });
+  expect(component.state.selectorPage).toBe(3);
+  deletion.callback();
+  expect(component.state.selectorPage).toBe(2);
+  expect(component.state.selectorSelectedRowKeys).toEqual(["first"]);
+});
 
 it("searches selectors from page one while preserving the filter and page size", () => {
   const { component, dispatch } = makeSearchComponent();

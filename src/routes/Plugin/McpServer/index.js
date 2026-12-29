@@ -43,6 +43,7 @@ import Tools from "./ToolsModalLoader";
 import JsonEditModal from "./JsonEditModal";
 import McpConfigModal from "./McpConfigModal";
 import { getCurrentLocale, getIntlContent } from "../../../utils/IntlUtils";
+import { getPageAfterDelete } from "../../../utils/pagination";
 import AuthButton from "../../../utils/AuthButton";
 import {
   getUpdateModal,
@@ -804,6 +805,12 @@ export default class McpServer extends Component {
   deleteSelector = (record) => {
     const { dispatch, currentNamespaceId } = this.props;
     const { selectorPage, selectorPageSize } = this.state;
+    const currentPage = getPageAfterDelete(
+      this.props.selectorTotal,
+      1,
+      selectorPage,
+      selectorPageSize,
+    );
     dispatch({
       type: "common/deleteSelector",
       payload: {
@@ -812,10 +819,18 @@ export default class McpServer extends Component {
       },
       fetchValue: {
         pluginId: record?.pluginId,
-        currentPage: selectorPage,
+        currentPage,
         pageSize: selectorPageSize,
         namespaceId: currentNamespaceId,
         ...this.getSelectorFilters(),
+      },
+      callback: () => {
+        this.setState(({ selectorSelectedRowKeys }) => ({
+          selectorPage: currentPage,
+          selectorSelectedRowKeys: selectorSelectedRowKeys.filter(
+            (key) => key !== record.id,
+          ),
+        }));
       },
     });
   };
