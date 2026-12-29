@@ -132,6 +132,13 @@ export default {
 
   reducers: {
     startQuery(state, { payload }) {
+      // Hide stale rows before an overlapping request can re-enable selection.
+      if (
+        payload.registryId !== state.latestQuery?.registryId ||
+        payload.address !== state.latestQuery?.address
+      ) {
+        return { ...state, latestQuery: payload, registryList: [], total: 0 };
+      }
       return { ...state, latestQuery: payload };
     },
     saveRegistryList(state, { payload }) {
