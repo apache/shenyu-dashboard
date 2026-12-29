@@ -45,6 +45,8 @@ import { getLocale } from "../../../utils/localePreference";
 export default class Auth extends Component {
   resourceRequest = 0;
 
+  filterRevision = 0;
+
   constructor(props) {
     super(props);
     this.state = {
@@ -72,6 +74,7 @@ export default class Auth extends Component {
       this.changeLocale(language);
     }
     if (prevProps.currentNamespaceId !== this.props.currentNamespaceId) {
+      this.filterRevision += 1;
       this.closeModal();
       this.setState({ currentPage: 1, selectedRowKeys: [] }, this.query);
     }
@@ -233,9 +236,29 @@ export default class Auth extends Component {
     });
   };
 
+  handleFilterChange = () => {
+    this.filterRevision += 1;
+    this.setState({ selectedRowKeys: [] });
+  };
+
   searchClick = (res) => {
+    const nextAppKey = res.appKey ?? "";
+    const nextPhone = res.phone ?? "";
+    const filterChanged =
+      nextAppKey !== (this.state.appKey ?? "") ||
+      nextPhone !== (this.state.phone ?? "");
+    if (filterChanged) {
+      this.filterRevision += 1;
+    }
     this.setState(
-      { currentPage: 1, appKey: res.appKey, phone: res.phone },
+      filterChanged
+        ? {
+            currentPage: 1,
+            appKey: res.appKey,
+            phone: res.phone,
+            selectedRowKeys: [],
+          }
+        : { currentPage: 1, appKey: res.appKey, phone: res.phone },
       this.query,
     );
   };
@@ -321,6 +344,7 @@ export default class Auth extends Component {
   openClick = () => {
     const { dispatch } = this.props;
     const { selectedRowKeys } = this.state;
+    const filterRevision = this.filterRevision;
     if (selectedRowKeys && selectedRowKeys.length > 0) {
       dispatch({
         type: "auth/fetchItem",
@@ -328,6 +352,7 @@ export default class Auth extends Component {
           id: selectedRowKeys[0],
         },
         callback: (user) => {
+          if (filterRevision !== this.filterRevision) return;
           this.openSwitch({
             list: selectedRowKeys,
             enabled: !user.open,
@@ -359,6 +384,7 @@ export default class Auth extends Component {
   enableClick = () => {
     const { dispatch } = this.props;
     const { selectedRowKeys } = this.state;
+    const filterRevision = this.filterRevision;
     if (selectedRowKeys && selectedRowKeys.length > 0) {
       dispatch({
         type: "auth/fetchItem",
@@ -366,6 +392,7 @@ export default class Auth extends Component {
           id: selectedRowKeys[0],
         },
         callback: (user) => {
+          if (filterRevision !== this.filterRevision) return;
           this.statusSwitch({
             list: selectedRowKeys,
             enabled: !user.enabled,
@@ -601,10 +628,18 @@ export default class Auth extends Component {
       <LocaleProvider locale={language === "zh-CN" ? zhCN : enUS}>
         <div className="plug-content-wrap">
           <div className={styles.toolbar}>
-            <SearchContent onClick={this.searchClick} />
+            <SearchContent
+              onClick={this.searchClick}
+              onFilterChange={this.handleFilterChange}
+            />
             <AuthButton perms="system:authen:delete">
               {({ icon }) => (
                 <Popconfirm
+                  key={JSON.stringify([
+                    this.state.appKey,
+                    this.state.phone,
+                    selectedRowKeys,
+                  ])}
                   title={getIntlContent("SHENYU.COMMON.DELETE")}
                   position="bottom"
                   motion={false}
