@@ -282,7 +282,7 @@ class AddModal extends Component {
             {getFieldDecorator("icon", {
               rules: [
                 {
-                  required: false,
+                  required: resourceType === 2 && !id,
                   message: getIntlContent("SHENYU.SYSTEM.ICON.INPUT"),
                 },
               ],
