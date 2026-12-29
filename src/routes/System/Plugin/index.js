@@ -55,6 +55,7 @@ const { Option } = Select;
 export default class Plugin extends Component {
   constructor(props) {
     super(props);
+    this.filterRevision = 0;
     this.state = {
       namespaceId: this.props.currentNamespaceId,
       currentPage: 1,
@@ -194,16 +195,24 @@ export default class Plugin extends Component {
     });
   };
 
+  changeFilter = (patch) => {
+    this.filterRevision += 1;
+    this.setState(
+      { ...patch, currentPage: 1, selectedRowKeys: [] },
+      this.query,
+    );
+  };
+
   searchOnNamechange = (e) => {
-    this.setState({ name: e.target.value, currentPage: 1 }, this.query);
+    this.changeFilter({ name: e.target.value });
   };
 
   searchOnRolechange = (e) => {
-    this.setState({ role: e.target.value, currentPage: 1 }, this.query);
+    this.changeFilter({ role: e.target.value });
   };
 
   enabledOnchange = (e) => {
-    this.setState({ enabled: e, currentPage: 1 }, this.query);
+    this.changeFilter({ enabled: e });
   };
 
   searchClick = () => {
@@ -286,6 +295,7 @@ export default class Plugin extends Component {
   enableClick = () => {
     const { dispatch } = this.props;
     const { selectedRowKeys } = this.state;
+    const filterRevision = this.filterRevision;
     if (selectedRowKeys && selectedRowKeys.length > 0) {
       dispatch({
         type: "plugin/fetchItem",
@@ -293,6 +303,7 @@ export default class Plugin extends Component {
           id: selectedRowKeys[0],
         },
         callback: (user) => {
+          if (filterRevision !== this.filterRevision) return;
           this.statusSwitch({
             list: selectedRowKeys,
             enabled: !user.enabled,
@@ -599,6 +610,7 @@ export default class Plugin extends Component {
             <AuthButton perms="system:plugin:delete">
               {({ icon }) => (
                 <Popconfirm
+                  key={JSON.stringify([name, role, enabled, selectedRowKeys])}
                   title={getIntlContent("SHENYU.COMMON.DELETE")}
                   position="bottom"
                   motion={false}

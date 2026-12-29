@@ -201,3 +201,75 @@ it("generates into the chosen namespace UUID without resetting page size", async
   });
   expect(action.fetchValue.pageSize).toBe(20);
 });
+
+it.each(["SHENYU.PLUGIN.INPUTNAME", "SHENYU.SYSTEM.ROLE"])(
+  "clears checked plugins and delete confirmation when %s changes",
+  (placeholder) => {
+    const { dispatch, props, rerender } = setup();
+    const secondRecord = {
+      ...record(),
+      id: "row-2",
+      key: "row-2",
+      name: "waf",
+    };
+    fireEvent.click(screen.getAllByRole("checkbox")[1]);
+    fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+    expect(screen.getByText("SHENYU.COMMON.SURE")).toBeTruthy();
+
+    fireEvent.change(screen.getByPlaceholderText(placeholder), {
+      target: { value: "waf" },
+    });
+    expect(screen.queryByText("SHENYU.COMMON.SURE")).toBeNull();
+    expect(screen.getAllByRole("checkbox")[1].checked).toBe(false);
+
+    rerender(
+      <Page {...props} plugin={{ pluginList: [secondRecord], total: 1 }} />,
+    );
+    fireEvent.click(screen.getAllByRole("checkbox")[1]);
+    fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+    fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+    expect(dispatch).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        type: "plugin/delete",
+        payload: { list: ["row-2"] },
+      }),
+    );
+  },
+);
+
+it("clears checked plugins when status filter changes and ignores delayed batch toggle", () => {
+  const { dispatch, ref } = setup();
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByText("SHENYU.PLUGIN.BATCH"));
+  const detail = dispatch.mock.calls.at(-1)[0];
+  expect(detail.type).toBe("plugin/fetchItem");
+
+  act(() => ref.current.enabledOnchange("0"));
+  expect(screen.getAllByRole("checkbox")[1].checked).toBe(false);
+  dispatch.mockClear();
+  act(() => detail.callback(record()));
+  expect(updatePluginsEnabled).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).not.toHaveBeenCalled();
+});
+
+it("keeps checked plugins when paging within the same filters", () => {
+  const { dispatch, props, rerender } = setup();
+  const secondRecord = { ...record(), id: "row-2", key: "row-2", name: "waf" };
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByLabelText("Next"));
+  rerender(
+    <Page {...props} plugin={{ pluginList: [secondRecord], total: 30 }} />,
+  );
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      type: "plugin/delete",
+      payload: { list: ["row-1", "row-2"] },
+    }),
+  );
+});
