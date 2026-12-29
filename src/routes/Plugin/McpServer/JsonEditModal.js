@@ -191,33 +191,26 @@ class JsonEditModal extends Component {
 
   handleEditModeChange = (e) => {
     const editMode = e.target.value;
-    this.setState({ editMode });
+    const { flattenedText, toolName, unifiedParseError } = this.state;
 
-    // 切换到统一编辑模式时，同步数据
-    if (editMode === "unified") {
-      try {
-        const flattenedJson = JSON.parse(this.state.flattenedText);
-        // 确保toolName被包含在JSON中
-        flattenedJson.name = this.state.toolName;
-        const unifiedText = JSON.stringify(flattenedJson, null, 2);
-        this.setState({
-          unifiedText,
-          unifiedParseError: null,
-        });
-      } catch (error) {
-        // 如果解析失败，使用基础模板
-        const basicJson = {
-          name: this.state.toolName,
-          parameters: [],
-          requestConfig: "{}",
-          description: "",
-        };
-        const unifiedText = JSON.stringify(basicJson, null, 2);
-        this.setState({
-          unifiedText,
-          unifiedParseError: null,
-        });
+    if (editMode === "separate") {
+      // Only valid unified drafts have been synced to the separate fields.
+      if (!unifiedParseError) {
+        this.setState({ editMode });
       }
+      return;
+    }
+
+    try {
+      const flattenedJson = JSON.parse(flattenedText);
+      flattenedJson.name = toolName;
+      this.setState({
+        editMode,
+        unifiedText: JSON.stringify(flattenedJson, null, 2),
+        unifiedParseError: null,
+      });
+    } catch (error) {
+      this.setState({ parseError: error.message });
     }
   };
 
