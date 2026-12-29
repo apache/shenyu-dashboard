@@ -50,6 +50,8 @@ const makeComponent = (Connected) => {
   const component = new Connected.WrappedComponent({
     dispatch,
     currentNamespaceId: "namespace-1",
+    plugin: { total: 150 },
+    namespacePlugin: { total: 150 },
     namespace: { namespaceList: [] },
   });
   component.state = {
@@ -64,6 +66,39 @@ const makeComponent = (Connected) => {
   };
   return { component, dispatch };
 };
+
+it.each([
+  ["manage", ConnectedUser, "userName"],
+  ["role", ConnectedRole, "roleName"],
+  ["plugin", ConnectedPlugin, "name"],
+  ["namespacePlugin", ConnectedNamespacePlugin, "name"],
+])(
+  "moves the %s pager only after deleting the last page",
+  (model, Connected, filter) => {
+    const { component, dispatch } = makeComponent(Connected);
+    const keys = ["row-101", "row-102"];
+    component.props = { ...component.props, [model]: { total: 102 } };
+    component.state = {
+      ...component.state,
+      selectedRowKeys: keys,
+      [filter]: "demo",
+    };
+
+    component.deleteClick();
+    const [deletion] = dispatch.mock.calls[0];
+    expect(deletion.payload.list).toEqual(keys);
+    expect(deletion.fetchValue).toMatchObject({
+      [filter]: "demo",
+      currentPage: 2,
+      pageSize: 50,
+    });
+    expect(component.state.currentPage).toBe(3);
+    expect(component.state.selectedRowKeys).toEqual(keys);
+    deletion.callback();
+    expect(component.state.currentPage).toBe(2);
+    expect(component.state.selectedRowKeys).toEqual([]);
+  },
+);
 
 it.each([
   [

@@ -31,6 +31,7 @@ import ResourceIcon from "../../../components/ui/ResourceIcon";
 import { message } from "../../../components/ui/feedback";
 import { serializeUpstreamProps } from "../../../utils/upstreamLabels";
 import { getIntlContent } from "../../../utils/IntlUtils";
+import { getPageAfterDelete } from "../../../utils/pagination";
 import discoveryStyles from "./discovery.module.less";
 import DiscoveryLookupModal from "./DiscoveryLookupModal";
 import DiscoveryConfigModal from "./DiscoveryConfigModal";
@@ -428,14 +429,14 @@ export default class DiscoveryProxy extends Component {
   };
 
   handleDelete = (id) => {
-    const { currentPage, pageSize, currentNamespaceId } = this.props;
+    const { currentPage, pageSize, currentNamespaceId, totalPage } = this.props;
     this.props.dispatch({
       type: "discovery/delete",
       payload: {
         list: [id],
       },
       fetchValue: {
-        currentPage,
+        currentPage: getPageAfterDelete(totalPage, 1, currentPage, pageSize),
         pageSize,
         name: this.submittedName,
         namespaceId: currentNamespaceId,

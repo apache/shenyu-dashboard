@@ -31,6 +31,7 @@ import { message } from "../../../components/ui/feedback";
 import AddModal from "./AddModal";
 import DataPermModal from "./DataPermModal";
 import { getCurrentLocale, getIntlContent } from "../../../utils/IntlUtils";
+import { getPageAfterDelete } from "../../../utils/pagination";
 import AuthButton from "../../../utils/AuthButton";
 
 @connect(({ manage, role, loading, global }) => ({
@@ -179,6 +180,12 @@ export default class Manage extends Component {
     const { dispatch } = this.props;
     const { userName, currentPage, pageSize, selectedRowKeys } = this.state;
     if (selectedRowKeys && selectedRowKeys.length > 0) {
+      const nextPage = getPageAfterDelete(
+        this.props.manage.total,
+        selectedRowKeys.length,
+        currentPage,
+        pageSize,
+      );
       dispatch({
         type: "manage/delete",
         payload: {
@@ -186,11 +193,11 @@ export default class Manage extends Component {
         },
         fetchValue: {
           userName,
-          currentPage,
+          currentPage: nextPage,
           pageSize,
         },
         callback: () => {
-          this.setState({ selectedRowKeys: [] });
+          this.setState({ selectedRowKeys: [], currentPage: nextPage });
         },
       });
     } else {

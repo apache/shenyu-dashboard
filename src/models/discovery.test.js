@@ -216,12 +216,13 @@ it.each([
   },
 );
 
-it("deletes only the selected proxy selector ids", () => {
-  const { call } = drive(
+it("deletes only the selected proxy selectors and updates the pager on success", () => {
+  const fetchValue = { currentPage: 1, pageSize: 6, namespaceId: "ns-1" };
+  const { call, put: recorder } = drive(
     model.effects.delete,
     {
       payload: { list: ["s-1", "s-2"], namespaceId: "ns-1" },
-      fetchValue: { currentPage: 1, namespaceId: "ns-1" },
+      fetchValue,
     },
     { code: 200, data: null },
   );
@@ -229,6 +230,11 @@ it("deletes only the selected proxy selector ids", () => {
   expect(call).toHaveBeenCalledWith(deleteProxySelector, {
     list: ["s-1", "s-2"],
   });
+  expect(recorder).toHaveBeenCalledWith({
+    type: "setCurrentPage",
+    payload: expect.objectContaining({ currentPage: 1, pageSize: 6 }),
+  });
+  expect(recorder).toHaveBeenCalledWith({ type: "reload", fetchValue });
 });
 
 it("hands the saved discovery configuration to the caller", () => {

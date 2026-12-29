@@ -33,6 +33,7 @@ import Select from "../../../components/ui/Select";
 import { message } from "../../../components/ui/feedback";
 import { Link } from "../../../runtime/router";
 import { getCurrentLocale, getIntlContent } from "../../../utils/IntlUtils";
+import { getPageAfterDelete } from "../../../utils/pagination";
 import AuthButton from "../../../utils/AuthButton";
 import { sortByNumber } from "../../../utils/sorter";
 import { formatJsonObject } from "../../../utils/jsonObject";
@@ -165,17 +166,23 @@ export default class NamespacePlugin extends Component {
 
   deleteClick = () => {
     const { dispatch, currentNamespaceId } = this.props;
-    const { selectedRowKeys } = this.state;
+    const { selectedRowKeys, currentPage, pageSize } = this.state;
     if (selectedRowKeys && selectedRowKeys.length > 0) {
+      const nextPage = getPageAfterDelete(
+        this.props.namespacePlugin.total,
+        selectedRowKeys.length,
+        currentPage,
+        pageSize,
+      );
       dispatch({
         type: "namespacePlugin/delete",
         payload: {
           list: selectedRowKeys,
           namespaceId: currentNamespaceId,
         },
-        fetchValue: this.currentQueryPayload(),
+        fetchValue: this.currentQueryPayload({ currentPage: nextPage }),
         callback: () => {
-          this.setState({ selectedRowKeys: [] });
+          this.setState({ selectedRowKeys: [], currentPage: nextPage });
           refreshAuthMenus({ dispatch });
         },
       });

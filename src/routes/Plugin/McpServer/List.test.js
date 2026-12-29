@@ -237,6 +237,20 @@ it("aligns the child pager and clears its search when a selector page arrives", 
   expect(ref.current.state.toolPage).toBe(1);
   expect(ref.current.state.toolName).toBeUndefined();
 });
+it("moves the server pager back only after a last-row delete succeeds", () => {
+  const { ref, dispatch, rerender, props } = setup();
+  rerender(<Page {...props} ref={ref} selectorTotal={13} />);
+  act(() => ref.current.setState({ selectorPage: 2 }));
+  act(() => ref.current.deleteSelector(selector));
+  const [action] = dispatch.mock.calls.find(
+    ([a]) => a.type === "common/deleteSelector",
+  );
+  expect(action.fetchValue.currentPage).toBe(1);
+  expect(ref.current.state.selectorPage).toBe(2);
+  act(() => action.callback());
+  expect(ref.current.state.selectorPage).toBe(1);
+});
+
 it("moves the tool pager back only after a last-row delete succeeds", () => {
   const { dispatch, ref } = setup();
   act(() =>
