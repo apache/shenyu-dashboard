@@ -179,6 +179,31 @@ it("starts rule search from page one", () => {
   expect(component.getAllRules).toHaveBeenCalledWith(1, 12);
 });
 
+it("keeps the next toggle on page one after deleting the only rule on page two", () => {
+  const { component, dispatch } = makeSearchComponent();
+  const rule = { id: "rule-13" };
+  component.props = {
+    ...component.props,
+    currentSelector: { id: "selector-1" },
+    ruleList: [rule],
+  };
+  component.state.rulePage = 2;
+  component.state.ruleSelectedRowKeys = [rule.id];
+
+  component.deleteRule(rule);
+  const [deletion] = dispatch.mock.calls[0];
+  expect(deletion.fetchValue.currentPage).toBe(1);
+  expect(component.state.rulePage).toBe(2);
+
+  deletion.callback();
+  expect(component.state.ruleSelectedRowKeys).toEqual([]);
+  component.enableRule({ list: ["rule-1"], enabled: true });
+  expect(dispatch.mock.calls[1][0]).toMatchObject({
+    type: "common/enableRule",
+    fetchValue: deletion.fetchValue,
+  });
+});
+
 it("carries the displayed child page size when reloading selectors", () => {
   const { component, dispatch } = makeSearchComponent();
   component.state.rulePageSize = 50;
