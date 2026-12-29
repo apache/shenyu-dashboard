@@ -45,14 +45,23 @@ const rule = {
   minimum: 0,
   maximum: 0,
 };
+const secondRule = {
+  ...rule,
+  id: "rule-2",
+  metricName: "cpu",
+};
+function page(dispatch, ref, ruleList = [rule]) {
+  return (
+    <Scale
+      ref={ref}
+      dispatch={dispatch}
+      scale={{ ruleList, total: 30, policyList: [] }}
+    />
+  );
+}
 function mount() {
   const dispatch = jest.fn();
-  render(
-    <Scale
-      dispatch={dispatch}
-      scale={{ ruleList: [rule], total: 30, policyList: [] }}
-    />,
-  );
+  render(page(dispatch));
   dispatch.mockClear();
   return dispatch;
 }
@@ -178,4 +187,99 @@ it("renders complete policy times and keeps their existing status-update format"
       endTime: "2026-11-15T13:00:00Z",
     },
   });
+});
+
+it("clears checked scale rules when filters change and never deletes hidden rows", () => {
+  const dispatch = jest.fn();
+  const ref = React.createRef();
+  const { rerender } = render(page(dispatch, ref));
+  const checkRow = (metricName) =>
+    fireEvent.click(
+      within(
+        screen.getByText(metricName, { exact: true }).closest("tr"),
+      ).getByRole("checkbox"),
+    );
+  const remove = () =>
+    fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+
+  checkRow("fixture");
+  remove();
+  expect(screen.getByText("SHENYU.COMMON.SURE")).toBeTruthy();
+
+  fireEvent.change(
+    screen.getByPlaceholderText("SHENYU.SYSTEM.SCALE.SEARCH.CONFIG_NAME"),
+    { target: { value: "cpu" } },
+  );
+  expect(screen.queryByText("SHENYU.COMMON.SURE")).toBeNull();
+  expect(
+    within(
+      screen.getByText("fixture", { exact: true }).closest("tr"),
+    ).getByRole("checkbox").checked,
+  ).toBe(false);
+
+  // Re-checking a stale row before submitting is cleared when the new search runs.
+  checkRow("fixture");
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.SEARCH"));
+  rerender(page(dispatch, ref, [secondRule]));
+  dispatch.mockClear();
+  // Deleting without selecting B must not dispatch the hidden row A.
+  remove();
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).not.toHaveBeenCalled();
+
+  checkRow("cpu");
+  remove();
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      type: "scale/deleteRules",
+      payload: { list: ["rule-2"] },
+    }),
+  );
+});
+
+it.each([
+  ["searchTypeOnchange", "1"],
+  ["searchStatusOnchange", "1"],
+])("clears checked scale rules when %s updates the filter", (method, value) => {
+  const dispatch = jest.fn();
+  const ref = React.createRef();
+  render(page(dispatch, ref));
+  fireEvent.click(
+    within(
+      screen.getByText("fixture", { exact: true }).closest("tr"),
+    ).getByRole("checkbox"),
+  );
+  act(() => ref.current[method](value));
+  expect(
+    within(
+      screen.getByText("fixture", { exact: true }).closest("tr"),
+    ).getByRole("checkbox").checked,
+  ).toBe(false);
+});
+
+it("keeps checked scale rules when paging within the same filters", () => {
+  const dispatch = jest.fn();
+  const ref = React.createRef();
+  const { rerender } = render(page(dispatch, ref));
+  fireEvent.click(
+    within(
+      screen.getByText("fixture", { exact: true }).closest("tr"),
+    ).getByRole("checkbox"),
+  );
+  fireEvent.click(screen.getByLabelText("Next"));
+  rerender(page(dispatch, ref, [secondRule]));
+  fireEvent.click(
+    within(screen.getByText("cpu", { exact: true }).closest("tr")).getByRole(
+      "checkbox",
+    ),
+  );
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      type: "scale/deleteRules",
+      payload: { list: ["rule-1", "rule-2"] },
+    }),
+  );
 });

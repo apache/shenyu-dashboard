@@ -51,6 +51,11 @@ const { Title } = Typography;
 export default class Scale extends Component {
   constructor(props) {
     super(props);
+    this.appliedFilter = {
+      metricName: "",
+      type: undefined,
+      status: undefined,
+    };
     this.state = {
       currentPage: 1,
       pageSize: 12,
@@ -187,19 +192,30 @@ export default class Scale extends Component {
 
   searchMetricNameOnchange = (e) => {
     const metricName = e.target.value;
-    this.setState({ metricName });
+    this.setState({ metricName, selectedRowKeys: [] });
   };
 
   searchTypeOnchange = (type) => {
-    this.setState({ type });
+    this.setState({ type, selectedRowKeys: [] });
   };
 
   searchStatusOnchange = (status) => {
-    this.setState({ status });
+    this.setState({ status, selectedRowKeys: [] });
   };
 
   searchClick = () => {
-    this.setState({ currentPage: 1 }, this.getScaleRules);
+    const { metricName, type, status } = this.state;
+    const filterChanged =
+      metricName !== this.appliedFilter.metricName ||
+      type !== this.appliedFilter.type ||
+      status !== this.appliedFilter.status;
+    this.appliedFilter = { metricName, type, status };
+    this.setState(
+      filterChanged
+        ? { currentPage: 1, selectedRowKeys: [] }
+        : { currentPage: 1 },
+      this.getScaleRules,
+    );
   };
 
   deleteClick = () => {
@@ -619,6 +635,12 @@ export default class Scale extends Component {
             <AuthButton perms="system:scale:delete">
               {({ icon }) => (
                 <Popconfirm
+                  key={JSON.stringify([
+                    metricName,
+                    type,
+                    status,
+                    selectedRowKeys,
+                  ])}
                   title={getIntlContent("SHENYU.COMMON.DELETE")}
                   position="bottom"
                   motion={false}
