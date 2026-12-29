@@ -261,19 +261,23 @@ it("reloads rules with the supplied filters", () => {
   const put = jest.fn();
   const iterator = model.effects.reload({ fetchValue }, { put });
 
-  expect(iterator.next().value).toEqual(
-    put({ type: "fetchRule", payload: fetchValue }),
-  );
+  iterator.next();
   expect(iterator.next().done).toBe(true);
+  expect(put).toHaveBeenCalledTimes(1);
+  expect(put).toHaveBeenCalledWith({
+    type: "fetchRule",
+    payload: { policyId: "p-1", currentPage: 2, pageSize: 12 },
+  });
 });
 
 it("reloads rules with an empty payload when filters are missing", () => {
   const put = jest.fn();
   const iterator = model.effects.reload({}, { put });
 
-  expect(iterator.next().value).toEqual(
-    put({ type: "fetchRule", payload: {} }),
-  );
+  iterator.next();
+  expect(iterator.next().done).toBe(true);
+  expect(put).toHaveBeenCalledTimes(1);
+  expect(put).toHaveBeenCalledWith({ type: "fetchRule", payload: {} });
 });
 
 it("keeps unrelated state when policy and rule pages load", () => {
