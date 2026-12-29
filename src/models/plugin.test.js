@@ -237,7 +237,7 @@ it("applies the new switch position after a successful status update", () => {
 
 it("sends the enabled flag through the dedicated endpoint", () => {
   const callback = jest.fn();
-  const payload = { id: "p-1", enabled: true };
+  const payload = { list: ["p-1"], enabled: true };
   const fetchValue = { currentPage: 1, pageSize: 12 };
   const { call, put } = drive(
     model.effects.updateEn,
@@ -325,20 +325,20 @@ it("drops unrelated query fields when reloading", () => {
   const put = jest.fn();
   const iterator = model.effects.reload({ fetchValue }, { put });
 
-  expect(iterator.next().value).toEqual(
-    put({
-      type: "fetch",
-      payload: {
-        name: "divide",
-        role: "Proxy",
-        namespaceId: "ns-1",
-        enabled: true,
-        currentPage: 2,
-        pageSize: 20,
-      },
-    }),
-  );
+  iterator.next();
   expect(iterator.next().done).toBe(true);
+  expect(put).toHaveBeenCalledTimes(1);
+  expect(put).toHaveBeenCalledWith({
+    type: "fetch",
+    payload: {
+      name: "divide",
+      role: "Proxy",
+      namespaceId: "ns-1",
+      enabled: true,
+      currentPage: 2,
+      pageSize: 20,
+    },
+  });
 });
 
 it("flips only the matching plugin when a status update lands", () => {
