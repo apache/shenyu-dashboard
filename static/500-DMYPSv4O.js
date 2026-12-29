@@ -1,0 +1,1 @@
+import{j as t,T as e}from"./index-C98s4dKw.js";import{E as i}from"./index-BH0XSnFL.js";const m=()=>t.jsx(i,{type:"500",style:{minHeight:500,height:"80%"},linkElement:e});export{m as default};
