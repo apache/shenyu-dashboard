@@ -595,6 +595,7 @@
   "SHENYU.COMMON.EXPORT": "Export Configs",
   "SHENYU.COMMON.IMPORT": "Import Configs",
   "SHENYU.COMMON.IMPORT.RESULT": "Import Result",
+  "SHENYU.COMMON.IMPORT.PREVIEW.WARNING": "Import preview warning",
   "SHENYU.COMMON.IMPORT.METADATA.RESULT": "meta import fail message",
   "SHENYU.COMMON.IMPORT.METADATA.COUNT": "meta import success count",
   "SHENYU.COMMON.UPLOAD": "Click to Upload",
