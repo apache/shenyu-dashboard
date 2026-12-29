@@ -147,6 +147,10 @@ export default {
 
   reducers: {
     startQuery(state, { payload }) {
+      // Hide stale rows before an overlapping request can re-enable selection.
+      if (payload.userName !== state.latestQuery?.userName) {
+        return { ...state, latestQuery: payload, userList: [], total: 0 };
+      }
       return { ...state, latestQuery: payload };
     },
     saveUsers(state, { payload }) {
