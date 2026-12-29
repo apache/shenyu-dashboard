@@ -301,3 +301,139 @@ it("does not refresh an obsolete selector after a delayed mutation", async () =>
   await act(async () => done({ code: 200 }));
   expect(api.getAiProxyApiKeys).not.toHaveBeenCalled();
 });
+
+it("clears checked API keys on a new search so batch disable and delete exclude hidden rows", async () => {
+  const secondRow = {
+    id: "key-two",
+    proxyApiKey: "synthetic-proxy-two",
+    description: "second description",
+    enabled: true,
+  };
+  await setup();
+  const checkRow = (proxyApiKey) =>
+    fireEvent.click(
+      within(
+        screen.getByText(proxyApiKey, { exact: true }).closest("tr"),
+      ).getByRole("checkbox"),
+    );
+
+  checkRow(row.proxyApiKey);
+  fireEvent.change(screen.getByPlaceholderText("proxyApiKey"), {
+    target: { value: "synthetic-proxy-two" },
+  });
+  expect(
+    within(
+      screen.getByText(row.proxyApiKey, { exact: true }).closest("tr"),
+    ).getByRole("checkbox").checked,
+  ).toBe(false);
+
+  // Re-checking a stale row before submitting is also cleared when the new search runs.
+  checkRow(row.proxyApiKey);
+  api.getAiProxyApiKeys.mockResolvedValueOnce({
+    code: 200,
+    data: { dataList: [secondRow], page: { totalCount: 1, totalPage: 1 } },
+  });
+  search();
+  await screen.findByText(secondRow.proxyApiKey, { exact: true });
+
+  // Without selecting B, batch disable/delete must not send hidden row A.
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "SHENYU.PLUGIN.SELECTOR.BATCH.CLOSED",
+    }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "SHENYU.SYSTEM.DELETEDATA" }),
+  );
+  expect(api.batchEnableAiProxyApiKeys).not.toHaveBeenCalled();
+  expect(api.batchDeleteAiProxyApiKeys).not.toHaveBeenCalled();
+
+  checkRow(secondRow.proxyApiKey);
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "SHENYU.PLUGIN.SELECTOR.BATCH.CLOSED",
+    }),
+  );
+  await waitFor(() =>
+    expect(api.batchEnableAiProxyApiKeys).toHaveBeenCalledWith({
+      selectorId: "selector-one",
+      ids: ["key-two"],
+      enabled: false,
+    }),
+  );
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "SHENYU.SYSTEM.DELETEDATA" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await waitFor(() =>
+    expect(api.batchDeleteAiProxyApiKeys).toHaveBeenCalledWith({
+      selectorId: "selector-one",
+      ids: ["key-two"],
+    }),
+  );
+});
+
+it("clears checked API keys when refresh resets an active search filter", async () => {
+  await setup();
+  fireEvent.change(screen.getByPlaceholderText("proxyApiKey"), {
+    target: { value: "synthetic-proxy-one" },
+  });
+  search();
+  await waitFor(() => expect(api.getAiProxyApiKeys).toHaveBeenCalledTimes(2));
+
+  fireEvent.click(
+    within(
+      screen.getByText(row.proxyApiKey, { exact: true }).closest("tr"),
+    ).getByRole("checkbox"),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "SHENYU.COMMON.REFRESH" }),
+  );
+  await waitFor(() => expect(api.getAiProxyApiKeys).toHaveBeenCalledTimes(3));
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "SHENYU.PLUGIN.SELECTOR.BATCH.CLOSED",
+    }),
+  );
+  expect(api.batchEnableAiProxyApiKeys).not.toHaveBeenCalled();
+});
+
+it("keeps checked API keys when paging within the same filter", async () => {
+  const secondRow = {
+    id: "key-two",
+    proxyApiKey: "synthetic-proxy-two",
+    description: "second description",
+    enabled: true,
+  };
+  await setup();
+  fireEvent.click(
+    within(
+      screen.getByText(row.proxyApiKey, { exact: true }).closest("tr"),
+    ).getByRole("checkbox"),
+  );
+  api.getAiProxyApiKeys.mockResolvedValueOnce({
+    code: 200,
+    data: { dataList: [secondRow], page: { totalCount: 30, totalPage: 3 } },
+  });
+  fireEvent.click(screen.getByLabelText("Next"));
+  await screen.findByText(secondRow.proxyApiKey, { exact: true });
+
+  fireEvent.click(
+    within(
+      screen.getByText(secondRow.proxyApiKey, { exact: true }).closest("tr"),
+    ).getByRole("checkbox"),
+  );
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "SHENYU.PLUGIN.SELECTOR.BATCH.CLOSED",
+    }),
+  );
+  await waitFor(() =>
+    expect(api.batchEnableAiProxyApiKeys).toHaveBeenCalledWith({
+      selectorId: "selector-one",
+      ids: ["key-one", "key-two"],
+      enabled: false,
+    }),
+  );
+});
