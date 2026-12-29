@@ -140,17 +140,30 @@ export default class PluginHandle extends Component {
   closeModal = (reset = false) => {
     this.setState(
       reset
-        ? { popup: "", currentPage: 1, pluginId: "", field: "" }
+        ? {
+            popup: "",
+            currentPage: 1,
+            pluginId: "",
+            field: "",
+            selectedRowKeys: [],
+          }
         : { popup: "" },
     );
   };
 
+  changeFilter = (patch) => {
+    this.setState(
+      { ...patch, currentPage: 1, selectedRowKeys: [] },
+      this.query,
+    );
+  };
+
   searchOnchange = (e) => {
-    this.setState({ pluginId: e, currentPage: 1 }, this.query);
+    this.changeFilter({ pluginId: e });
   };
 
   fieldOnchange = (e) => {
-    this.setState({ field: e.target.value, currentPage: 1 }, this.query);
+    this.changeFilter({ field: e.target.value });
   };
 
   searchClick = () => {
@@ -610,6 +623,7 @@ export default class PluginHandle extends Component {
             <AuthButton perms="system:pluginHandler:delete">
               {({ icon }) => (
                 <Popconfirm
+                  key={JSON.stringify([pluginId, field, selectedRowKeys])}
                   title={getIntlContent("SHENYU.COMMON.DELETE")}
                   position="bottom"
                   motion={false}
