@@ -280,15 +280,13 @@ export default class RequestRuleHandle extends Component {
     });
   };
 
-  handleAddRow = (type) => {
-    // eslint-disable-next-line react/no-access-state-in-setstate
-    let list = this.state[`${type}List`];
+  createNextRow = (type, list) => {
     let strs = list[list.length - 1][0].fieldName.split("_");
     // eslint-disable-next-line radix
     let index = parseInt(strs[strs.length - 1]) + 1;
 
     let defaultFieldType = this.state[`${type}OperateType`][0].value;
-    list.push([
+    return [
       {
         fieldLabel: "OperateType",
         fieldName: `${type}_type_${index}`,
@@ -308,22 +306,24 @@ export default class RequestRuleHandle extends Component {
         fieldName: `${type}_value_${index}`,
         fieldValue: null,
       },
-    ]);
-    this.setState({
-      [`${type}List`]: list,
-    });
+    ];
+  };
+
+  handleAddRow = (type) => {
+    const key = `${type}List`;
+    this.setState(({ [key]: list }) => ({
+      [key]: [...list, this.createNextRow(type, list)],
+    }));
   };
 
   handleDeleteRow = (type, rowIndex) => {
-    if (rowIndex === 0) {
-      return;
-    }
-    // eslint-disable-next-line react/no-access-state-in-setstate
-    let list = this.state[`${type}List`];
-    list.splice(rowIndex, 1);
-    this.setState({
-      [`${type}List`]: list,
-    });
+    const key = `${type}List`;
+    this.setState(({ [key]: list }) => ({
+      [key]:
+        list.length === 1
+          ? [this.createNextRow(type, list)]
+          : list.filter((_, index) => index !== rowIndex),
+    }));
   };
 
   handleTypeChange = (val, type, rowIndex) => {
