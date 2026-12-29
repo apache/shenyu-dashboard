@@ -27,6 +27,7 @@ import React, {
   useEffect,
   useImperativeHandle,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -461,8 +462,11 @@ function ApiDebug() {
   const [responseInfo, setResponseInfo] = useState({});
   const [activeKey, setActiveKey] = useState("2");
   const formRef = useRef();
+  const requestIdRef = useRef(0);
 
   const handleSubmit = async (values) => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     const { headers, requestUrl, ...params } = values;
     params.headers = arrayToObject(safeParse(headers, []));
     params.requestUrl = requestUrl;
@@ -477,6 +481,7 @@ function ApiDebug() {
     })
       .then(async (response) => {
         const textData = await response.text();
+        if (requestId !== requestIdRef.current) return;
         let jsonData = null;
         let type = "text";
         try {
@@ -498,6 +503,7 @@ function ApiDebug() {
         });
       })
       .catch(() => {
+        if (requestId !== requestIdRef.current) return;
         message.error(
           getIntlContent("SHENYU.DOCUMENT.APIDOC.IMPORT.SWAGGER.NETWORK.ERROR"),
         );
@@ -507,6 +513,13 @@ function ApiDebug() {
   useEffect(() => {
     setResponseInfo({});
     setActiveKey("2");
+  }, [id]);
+
+  // A pending request can reject before passive cleanup runs.
+  useLayoutEffect(() => {
+    return () => {
+      requestIdRef.current += 1;
+    };
   }, [id]);
 
   return (
