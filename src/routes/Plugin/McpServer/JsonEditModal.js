@@ -20,11 +20,13 @@ import Button from "@douyinfe/semi-ui/lib/es/button";
 import Tabs from "@douyinfe/semi-ui/lib/es/tabs";
 import Radio from "@douyinfe/semi-ui/lib/es/radio";
 import ReactJson from "@microlink/react-json-view";
+import isPlainObject from "lodash/isPlainObject";
 import Input from "../../../components/ui/Input";
 import Modal from "../../../components/ui/Modal";
 import { message } from "../../../components/ui/feedback";
 import { getIntlContent } from "../../../utils/IntlUtils";
 import { clipboardCopy } from "../../../utils/utils";
+import { parseRequestConfig } from "./requestConfig";
 
 const { TextArea } = Input;
 const { TabPane } = Tabs;
@@ -49,7 +51,7 @@ class JsonEditModal extends Component {
           flattenedData = {
             name: toolName,
             parameters: handleObj.parameters || [],
-            requestConfig: handleObj.requestConfig || "{}",
+            requestConfig: handleObj.requestConfig ?? "{}",
             description: handleObj.description || "",
           };
           flattenedText = JSON.stringify(flattenedData, null, 2);
@@ -106,7 +108,7 @@ class JsonEditModal extends Component {
           flattenedData = {
             name: toolName,
             parameters: handleObj.parameters || [],
-            requestConfig: handleObj.requestConfig || "{}",
+            requestConfig: handleObj.requestConfig ?? "{}",
             description: handleObj.description || "",
           };
           flattenedText = JSON.stringify(flattenedData, null, 2);
@@ -191,33 +193,26 @@ class JsonEditModal extends Component {
 
   handleEditModeChange = (e) => {
     const editMode = e.target.value;
-    this.setState({ editMode });
+    const { flattenedText, toolName, unifiedParseError } = this.state;
 
-    // 切换到统一编辑模式时，同步数据
-    if (editMode === "unified") {
-      try {
-        const flattenedJson = JSON.parse(this.state.flattenedText);
-        // 确保toolName被包含在JSON中
-        flattenedJson.name = this.state.toolName;
-        const unifiedText = JSON.stringify(flattenedJson, null, 2);
-        this.setState({
-          unifiedText,
-          unifiedParseError: null,
-        });
-      } catch (error) {
-        // 如果解析失败，使用基础模板
-        const basicJson = {
-          name: this.state.toolName,
-          parameters: [],
-          requestConfig: "{}",
-          description: "",
-        };
-        const unifiedText = JSON.stringify(basicJson, null, 2);
-        this.setState({
-          unifiedText,
-          unifiedParseError: null,
-        });
+    if (editMode === "separate") {
+      // Only valid unified drafts have been synced to the separate fields.
+      if (!unifiedParseError) {
+        this.setState({ editMode });
       }
+      return;
+    }
+
+    try {
+      const flattenedJson = JSON.parse(flattenedText);
+      flattenedJson.name = toolName;
+      this.setState({
+        editMode,
+        unifiedText: JSON.stringify(flattenedJson, null, 2),
+        unifiedParseError: null,
+      });
+    } catch (error) {
+      this.setState({ parseError: error.message });
     }
   };
 
@@ -286,11 +281,17 @@ class JsonEditModal extends Component {
   };
 
   handleCopyToClipboard = () => {
-    const { editMode } = this.state;
-    const textToCopy =
-      editMode === "separate"
-        ? this.state.flattenedText
-        : this.state.unifiedText;
+    const { editMode, flattenedText, unifiedText, toolName, parseError } =
+      this.state;
+    let textToCopy = editMode === "separate" ? flattenedText : unifiedText;
+    if (editMode === "separate" && !parseError) {
+      const tool = JSON.parse(flattenedText);
+      if (isPlainObject(tool) && tool.name !== toolName) {
+        tool.name = toolName;
+        const indent = flattenedText.includes("\n") ? 2 : 0;
+        textToCopy = JSON.stringify(tool, null, indent);
+      }
+    }
 
     clipboardCopy(textToCopy)
       .then((copied) => {
@@ -357,6 +358,12 @@ class JsonEditModal extends Component {
         );
         return;
       }
+    }
+
+    const { error } = parseRequestConfig(finalJsonData.requestConfig);
+    if (error) {
+      message.error(error);
+      return;
     }
 
     // 验证必要字段

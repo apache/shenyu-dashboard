@@ -71,6 +71,24 @@ it("round trips request operations across visited tabs and edits a header", () =
   });
 });
 
+it.each([
+  [0, { "X-B": "two" }],
+  [1, { "X-A": "one" }],
+])("deletes request header row %i, then the last row", (index, remaining) => {
+  const h = mountHandle(Request, {
+    header: { setHeaders: { "X-A": "one", "X-B": "two" } },
+  });
+  fireEvent.click(screen.getByText("Headers"));
+  const deleteButtons = () =>
+    screen.getAllByRole("button", { name: "SHENYU.COMMON.DELETE.NAME" });
+  fireEvent.click(deleteButtons()[index]);
+  expect(h.read().header.setHeaders).toEqual(remaining);
+  fireEvent.click(deleteButtons()[0]);
+  expect(h.read().header.setHeaders).toEqual({});
+  const key = screen.getByPlaceholderText("SHENYU.PLUGIN.REQUEST.HEADER.KEY");
+  expect(key.value).toBe("");
+});
+
 it("round trips general context fields across all protocol tabs", () => {
   const handle = Object.fromEntries(
     ["dubbo", "grpc", "sofa", "motan"].map((name) => [

@@ -36,6 +36,7 @@ import { serializeUpstreamProps } from "../../../utils/upstreamLabels";
 import Selector from "./Selector";
 import Rule from "./Rule";
 import { getCurrentLocale, getIntlContent } from "../../../utils/IntlUtils";
+import { getPageAfterDelete } from "../../../utils/pagination";
 import AuthButton from "../../../utils/AuthButton";
 import {
   getUpdateModal,
@@ -778,6 +779,12 @@ export default class Common extends Component {
     const { selectorPage, selectorPageSize } = this.state;
     let name = this.props.match.params ? this.props.match.params.id : "";
     const pluginId = this.getPluginId(plugins, name);
+    const currentPage = getPageAfterDelete(
+      this.props.selectorTotal,
+      1,
+      selectorPage,
+      selectorPageSize,
+    );
     dispatch({
       type: "common/deleteSelector",
       payload: {
@@ -787,12 +794,13 @@ export default class Common extends Component {
       fetchValue: {
         pluginId,
         ...this.getSelectorFilters(),
-        currentPage: selectorPage,
+        currentPage,
         pageSize: selectorPageSize,
         namespaceId: currentNamespaceId,
       },
       callback: () => {
         this.setState(({ selectorSelectedRowKeys }) => ({
+          selectorPage: currentPage,
           selectorSelectedRowKeys: selectorSelectedRowKeys.filter(
             (key) => key !== record.id,
           ),
@@ -968,7 +976,7 @@ export default class Common extends Component {
         namespaceId: currentNamespaceId,
       },
       callback: () => {
-        this.setState({ ruleSelectedRowKeys: [] });
+        this.setState({ ruleSelectedRowKeys: [], rulePage: currentPage });
       },
     });
   };

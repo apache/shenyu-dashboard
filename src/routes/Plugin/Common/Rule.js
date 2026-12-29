@@ -46,6 +46,7 @@ import ShadowRuleHandle, {
   serializeShadowRuleHandle,
 } from "../PluginRuleHandle/ShadowRuleHandle";
 import { mergeDivideHandle } from "../../../utils/canary";
+import { parseJsonObject } from "../../../utils/jsonObject";
 import RuleCopy from "./RuleCopy";
 import ImportConditionsModal from "./ImportConditionsModal";
 import { mergeConditions } from "../../../utils/conditionDraft";
@@ -204,18 +205,27 @@ class AddModal extends Component {
             case "shadow":
               handle = serializeShadowRuleHandle(this.props.handle, values);
               break;
-            case "1":
-              handle = [];
-              pluginHandleList.forEach((handleList, index) => {
-                handle[index] = {};
-                handleList.forEach((item) => {
-                  handle[index][item.field] = values[item.field + index];
+            case "1": {
+              const stored = parseJsonObject(
+                multiRuleHandle ? undefined : this.props.handle,
+              );
+              if (stored.error) {
+                message.error(
+                  getIntlContent("SHENYU.PLUGIN.RULE.JSON.INVALID"),
+                );
+                return;
+              }
+              const handles = pluginHandleList.map((handleList, index) => {
+                // Plugin metadata may expose only part of the stored handle.
+                const fields = { ...stored.value };
+                handleList.forEach(({ field }) => {
+                  fields[field] = values[field + index];
                 });
+                return fields;
               });
-              handle = multiRuleHandle
-                ? JSON.stringify(handle)
-                : JSON.stringify(handle[0]);
+              handle = JSON.stringify(multiRuleHandle ? handles : handles[0]);
               break;
+            }
             case "2":
               handle = handleJSON;
               break;

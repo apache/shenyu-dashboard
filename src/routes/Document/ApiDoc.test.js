@@ -17,8 +17,10 @@
 
 import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
-import { Provider } from "react-redux";
-import { createStore } from "redux";
+import {
+  createTestStore,
+  renderWithProviders,
+} from "../../../tests/renderWithProviders";
 import ConnectedApiDoc from "./ApiDoc";
 
 // render the raw component so tests can inject a dispatch without a Redux store
@@ -63,13 +65,9 @@ const renderWithDict = (dics) => {
 };
 
 it("dispatches environment loading through the runtime Redux provider", async () => {
-  const store = createStore((state = {}) => state);
+  const store = createTestStore();
   const dispatch = jest.spyOn(store, "dispatch");
-  render(
-    <Provider store={store}>
-      <ConnectedApiDoc />
-    </Provider>,
-  );
+  renderWithProviders(<ConnectedApiDoc />, { store });
 
   await waitFor(() =>
     expect(dispatch).toHaveBeenCalledWith(

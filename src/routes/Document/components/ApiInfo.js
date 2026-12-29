@@ -62,11 +62,12 @@ function ApiInfo(props) {
         });
       });
     }
-    requestParameters = requestParameters ?? documentJSON.parameters;
-    responseParameters = responseParameters ?? documentJSON.responseType;
   } catch (e) {
     documentJSON = {};
   }
+  requestHeaders = requestHeaders ?? documentJSON.requestHeaders ?? [];
+  requestParameters = requestParameters ?? documentJSON.parameters ?? [];
+  responseParameters = responseParameters ?? documentJSON.responseType ?? [];
 
   const columns = [
     {

@@ -149,7 +149,7 @@ it("does not offer deletion for a plugin menu", () => {
   ).toBeNull();
 });
 
-it("uses the currently selected menu when adding a button", async () => {
+it("requires an icon before adding a button to the selected menu", async () => {
   const { dispatch } = setup();
   fireEvent.click(screen.getByText("Beta", { exact: true }));
   fireEvent.click(
@@ -164,6 +164,16 @@ it("uses the currently selected menu when adding a button", async () => {
     { target: { value: "test:new" } },
   );
   fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await screen.findByText("SHENYU.SYSTEM.ICON.INPUT");
+  expect(dispatch).not.toHaveBeenCalledWith(
+    expect.objectContaining({ type: "resource/add" }),
+  );
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "SHENYU.SYSTEM.ICON.INPUT" }),
+  );
+  fireEvent.click(screen.getByText("home", { exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
   await waitFor(() =>
     expect(dispatch).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -171,7 +181,9 @@ it("uses the currently selected menu when adding a button", async () => {
         payload: expect.objectContaining({
           parentId: "beta",
           resourceType: 2,
+          title: "New action",
           perms: "test:new",
+          icon: "home",
         }),
       }),
     ),

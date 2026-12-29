@@ -239,7 +239,7 @@ function ApiKeysPage({
           return;
         }
         setData(res.data?.dataList || []);
-        setTotal(res.data?.totalCount || 0);
+        setTotal(res.data?.page?.totalCount ?? res.data?.totalCount ?? 0);
       } catch (error) {
         if (
           mounted.current &&

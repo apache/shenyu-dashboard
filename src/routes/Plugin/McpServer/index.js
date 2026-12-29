@@ -36,11 +36,14 @@ import managementStyles from "../../../components/ui/ManagementList.module.less"
 import mcpStyles from "./index.module.less";
 import { message } from "../../../components/ui/feedback";
 import { serializeUpstreamProps } from "../../../utils/upstreamLabels";
+import { parseJsonObject } from "../../../utils/jsonObject";
+import { parseRequestConfig } from "./requestConfig";
 import Selector from "../Common/Selector";
 import Tools from "./ToolsModalLoader";
 import JsonEditModal from "./JsonEditModal";
 import McpConfigModal from "./McpConfigModal";
 import { getCurrentLocale, getIntlContent } from "../../../utils/IntlUtils";
+import { getPageAfterDelete } from "../../../utils/pagination";
 import AuthButton from "../../../utils/AuthButton";
 import {
   getUpdateModal,
@@ -802,6 +805,12 @@ export default class McpServer extends Component {
   deleteSelector = (record) => {
     const { dispatch, currentNamespaceId } = this.props;
     const { selectorPage, selectorPageSize } = this.state;
+    const currentPage = getPageAfterDelete(
+      this.props.selectorTotal,
+      1,
+      selectorPage,
+      selectorPageSize,
+    );
     dispatch({
       type: "common/deleteSelector",
       payload: {
@@ -810,10 +819,18 @@ export default class McpServer extends Component {
       },
       fetchValue: {
         pluginId: record?.pluginId,
-        currentPage: selectorPage,
+        currentPage,
         pageSize: selectorPageSize,
         namespaceId: currentNamespaceId,
         ...this.getSelectorFilters(),
+      },
+      callback: () => {
+        this.setState(({ selectorSelectedRowKeys }) => ({
+          selectorPage: currentPage,
+          selectorSelectedRowKeys: selectorSelectedRowKeys.filter(
+            (key) => key !== record.id,
+          ),
+        }));
       },
     });
   };
@@ -1295,7 +1312,12 @@ export default class McpServer extends Component {
         key: "requestParams",
         width: 110,
         render: (text) => {
-          const handle = JSON.parse(text);
+          const { value: handle, error } = parseJsonObject(text);
+          if (error) {
+            return (
+              <Tag color="red">{getIntlContent("SHENYU.MCP.JSON.INVALID")}</Tag>
+            );
+          }
           const parameters = handle?.parameters || {};
           return (
             <Popover
@@ -1327,11 +1349,13 @@ export default class McpServer extends Component {
         key: "requestConfig",
         width: 110,
         render: (text) => {
-          const handle = JSON.parse(text);
-          const requestConfig =
-            typeof handle?.requestConfig === "string"
-              ? JSON.parse(handle?.requestConfig || "{}")
-              : handle?.requestConfig || {};
+          const { value: handle, error } = parseJsonObject(text);
+          const config = parseRequestConfig(handle?.requestConfig);
+          if (error || config.error) {
+            return (
+              <Tag color="red">{getIntlContent("SHENYU.MCP.JSON.INVALID")}</Tag>
+            );
+          }
           return (
             <Popover
               content={
@@ -1342,7 +1366,7 @@ export default class McpServer extends Component {
                   <ReactJson
                     name={false}
                     displayDataTypes={false}
-                    src={requestConfig}
+                    src={config.value}
                     theme="monokai"
                   />
                 </div>

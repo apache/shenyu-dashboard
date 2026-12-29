@@ -29,18 +29,91 @@ jest.mock("../../../utils/IntlUtils", () => ({
   getCurrentLocale: jest.fn(),
   getIntlContent: (key) => key,
 }));
-jest.mock("../../../utils/namespacePlugin", () => ({
-  getUpdateModal: jest.fn(),
-  updateNamespacePluginsEnabledByNamespace: jest.fn(),
+jest.mock("../../System/NamespacePlugin/AddModal", () => () => null);
+jest.mock("../../../utils/AuthRoute", () => ({
+  refreshAuthMenus: jest.fn(),
 }));
 
 const DiscoveryProxy = ConnectedDiscoveryProxy.WrappedComponent;
+
+function tcpPage() {
+  const component = new DiscoveryProxy({
+    currentNamespaceId: "ns-1",
+    plugins: [{ name: "tcp", id: "binding-1", pluginId: "42", enabled: true }],
+    dispatch: jest.fn(),
+  });
+  component.setState = (update) => {
+    component.state = { ...component.state, ...update };
+  };
+  component.syncPluginEnabled(component.props.plugins);
+  return component;
+}
+
+it("toggles TCP for the current namespace using the template ID", () => {
+  const component = tcpPage();
+  component.togglePluginStatus();
+  const action = component.props.dispatch.mock.calls[0][0];
+  expect(action).toMatchObject({
+    type: "namespacePlugin/updateEnByNamespace",
+    payload: { list: ["42"], namespaceId: "ns-1", enabled: false },
+  });
+  expect(component.state.isPluginEnabled).toBe(true);
+  action.callback();
+  expect(component.state.isPluginEnabled).toBe(false);
+});
+
+it("loads and saves the TCP namespace binding when editing", () => {
+  const component = tcpPage();
+  const { dispatch, plugins } = component.props;
+  component.editClick();
+  const fetch = dispatch.mock.calls[0][0];
+  expect(fetch).toMatchObject({
+    type: "namespacePlugin/fetchItem",
+    payload: { id: "binding-1", namespaceId: "ns-1" },
+  });
+  fetch.callback(plugins[0]);
+  const fields = dispatch.mock.calls[1][0];
+  expect(fields).toMatchObject({
+    type: "namespacePlugin/fetchByPluginId",
+    payload: { pluginId: "42", type: "3" },
+  });
+  fields.callback({});
+  component.state.popup.props.handleOk({
+    name: "tcp",
+    enabled: false,
+    config: "{}",
+  });
+  expect(dispatch.mock.calls[2][0]).toMatchObject({
+    type: "namespacePlugin/update",
+    payload: {
+      id: "binding-1",
+      namespaceId: "ns-1",
+      pluginId: "42",
+      enabled: false,
+    },
+  });
+});
+
+it("ignores TCP responses from the previous namespace", () => {
+  const component = tcpPage();
+  component.togglePluginStatus();
+  component.editClick();
+  const { dispatch, plugins } = component.props;
+  const [toggle, fetch] = dispatch.mock.calls.map(([action]) => action);
+  component.props = { ...component.props, currentNamespaceId: "ns-2" };
+  toggle.callback();
+  fetch.callback(plugins[0]);
+  dispatch.mock.calls[2][0].callback({});
+  expect(component.state.isPluginEnabled).toBe(true);
+  expect(component.state.popup).toBe("");
+});
 
 it("includes the active namespace when refreshing after delete", () => {
   const dispatch = jest.fn();
   const component = new DiscoveryProxy({
     currentNamespaceId: "namespace-1",
     currentPage: 3,
+    totalPage: 49,
     pageSize: 20,
     dispatch,
   });
@@ -55,6 +128,56 @@ it("includes the active namespace when refreshing after delete", () => {
     fetchValue: {
       currentPage: 3,
       pageSize: 20,
+      name: "",
+      namespaceId: "namespace-1",
+    },
+  });
+});
+
+it("reloads the first TCP page when deleting the seventh selector", () => {
+  const dispatch = jest.fn();
+  const component = new DiscoveryProxy({
+    dispatch,
+    currentNamespaceId: "namespace-1",
+    currentPage: 2,
+    pageSize: 6,
+    totalPage: 7,
+  });
+  component.onPageChange(2, 6);
+  component.handleDelete("selector-7");
+  expect(dispatch).toHaveBeenLastCalledWith({
+    type: "discovery/delete",
+    payload: { list: ["selector-7"] },
+    fetchValue: {
+      currentPage: 1,
+      pageSize: 6,
+      name: "",
+      namespaceId: "namespace-1",
+    },
+  });
+});
+
+it("reloads the submitted name after delete even if the search input has changed", () => {
+  const dispatch = jest.fn();
+  const component = new DiscoveryProxy({
+    dispatch,
+    currentNamespaceId: "namespace-1",
+    currentPage: 1,
+    pageSize: 6,
+    totalPage: 1,
+  });
+  component.state.searchKey = "orders";
+  component.searchSelector();
+  component.state.searchKey = "billing";
+  component.handleDelete("selector-1");
+
+  expect(dispatch).toHaveBeenLastCalledWith({
+    type: "discovery/delete",
+    payload: { list: ["selector-1"] },
+    fetchValue: {
+      currentPage: 1,
+      pageSize: 6,
+      name: "orders",
       namespaceId: "namespace-1",
     },
   });
