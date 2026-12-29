@@ -339,18 +339,19 @@ it("reloads with only the namespace plugin filters", () => {
   const put = jest.fn();
   const iterator = model.effects.reload({ fetchValue }, { put });
 
-  expect(iterator.next().value).toEqual(
-    put({
-      type: "fetch",
-      payload: {
-        name: "divide",
-        currentPage: 2,
-        enabled: true,
-        pageSize: 12,
-        namespaceId: "ns-1",
-      },
-    }),
-  );
+  iterator.next();
+  expect(iterator.next().done).toBe(true);
+  expect(put).toHaveBeenCalledTimes(1);
+  expect(put).toHaveBeenCalledWith({
+    type: "fetch",
+    payload: {
+      name: "divide",
+      enabled: true,
+      currentPage: 2,
+      pageSize: 12,
+      namespaceId: "ns-1",
+    },
+  });
 });
 
 it("keeps unrelated state when a page loads", () => {
