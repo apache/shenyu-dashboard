@@ -79,10 +79,35 @@ const record = () => ({
   sort: 0,
   extObj: '{"required":"0","defaultValue":"0","placeholder":"value","rule":""}',
 });
+const secondRecord = () => ({
+  ...record(),
+  id: "row-2",
+  key: "row-2",
+  field: "retries",
+});
+function page(dispatch, pluginHandleList = [record()], total = 30) {
+  return (
+    <Handle
+      dispatch={dispatch}
+      language="en-US"
+      loading={false}
+      pluginHandle={{
+        pluginHandleList,
+        pluginDropDownList: [
+          { id: "plugin-1", name: "divide" },
+          { id: "plugin-2", name: "waf" },
+        ],
+        total,
+      }}
+    />
+  );
+}
 async function setup() {
   const dispatch = jest.fn();
+  const ref = React.createRef();
   const view = render(
     <Handle
+      ref={ref}
       dispatch={dispatch}
       language="en-US"
       loading={false}
@@ -98,7 +123,7 @@ async function setup() {
       expect.objectContaining({ type: "pluginHandle/fetch" }),
     ),
   );
-  return { ...view, dispatch };
+  return { ...view, dispatch, ref };
 }
 it("loads plugins and queries the initial page", async () => {
   const { dispatch } = await setup();
@@ -259,4 +284,57 @@ it("deletes only selected IDs and leaves filtered refresh to the model", async (
   dispatch.mockClear();
   act(() => action.callback());
   expect(dispatch).not.toHaveBeenCalled();
+});
+
+it("clears checked plugin handles and delete confirmation when field filter changes", async () => {
+  const { dispatch, rerender } = await setup();
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByText("SHENYU.COMMON.DELETE.NAME"));
+  expect(screen.getByText("SHENYU.COMMON.SURE")).toBeTruthy();
+
+  fireEvent.change(screen.getByPlaceholderText("SHENYU.PLUGIN.FIELDNAME"), {
+    target: { value: "retries" },
+  });
+  expect(screen.queryByText("SHENYU.COMMON.SURE")).toBeNull();
+  expect(screen.getAllByRole("checkbox")[1].checked).toBe(false);
+
+  rerender(page(dispatch, [secondRecord()], 1));
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByText("SHENYU.COMMON.DELETE.NAME"));
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      type: "pluginHandle/delete",
+      payload: { list: ["row-2"] },
+    }),
+  );
+});
+
+it("clears checked plugin handles when plugin filter changes", async () => {
+  const { dispatch, ref } = await setup();
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  expect(screen.getAllByRole("checkbox")[1].checked).toBe(true);
+
+  act(() => ref.current.searchOnchange("plugin-2"));
+  expect(screen.getAllByRole("checkbox")[1].checked).toBe(false);
+  dispatch.mockClear();
+  fireEvent.click(screen.getByText("SHENYU.COMMON.DELETE.NAME"));
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).not.toHaveBeenCalled();
+});
+
+it("keeps checked plugin handles when paging within the same filters", async () => {
+  const { dispatch, rerender } = await setup();
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByLabelText("Next"));
+  rerender(page(dispatch, [secondRecord()], 30));
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByText("SHENYU.COMMON.DELETE.NAME"));
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      type: "pluginHandle/delete",
+      payload: { list: ["row-1", "row-2"] },
+    }),
+  );
 });
