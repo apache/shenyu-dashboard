@@ -30,9 +30,12 @@ jest.mock("./RuleCopy", () => () => null);
 jest.mock("../../../services/api", () => ({
   fetchMatchingConditions: jest.fn(() => Promise.resolve(null)),
 }));
-jest.mock("../../../utils/IntlUtils", () => ({
-  getIntlContent: (key) => key,
-}));
+jest.mock("../../../utils/IntlUtils", () => {
+  const en = jest.requireActual("../../../locales/en-US.json");
+  return {
+    getIntlContent: (key) => (key.startsWith("SHENYU.IMPORT.") ? en[key] : key),
+  };
+});
 jest.mock("../../../components/ui/feedback", () => ({
   message: { destroy: jest.fn(), error: jest.fn() },
 }));
@@ -104,7 +107,7 @@ function renderImportRule(ruleConditions) {
   return handleOk;
 }
 
-function applySample(text, fieldToToggle) {
+function parseSample(text) {
   fireEvent.click(
     screen.getByRole("button", { name: "SHENYU.RULE.IMPORT_REQUEST" }),
   );
@@ -112,9 +115,51 @@ function applySample(text, fieldToToggle) {
     target: { value: text },
   });
   fireEvent.click(screen.getByRole("button", { name: "Parse" }));
+}
+
+function applySample(text, fieldToToggle) {
+  parseSample(text);
   fireEvent.click(screen.getByText(fieldToToggle));
   fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
 }
+
+it("discards a cancelled path template and saves the reviewed directory only once", async () => {
+  const existing = {
+    paramType: "header",
+    paramName: "X-Region",
+    operator: "=",
+    paramValue: "west",
+  };
+  const handleOk = renderImportRule([existing]);
+  const sample = "curl https://api.example.com/orders/123";
+  parseSample(sample);
+  fireEvent.click(screen.getByRole("radio", { name: /\/orders\/\{id\}/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  parseSample(sample);
+  expect(screen.getByRole("radio", { name: /\/orders\/123/ }).checked).toBe(
+    true,
+  );
+  fireEvent.click(screen.getByRole("radio", { name: /\/orders\/\*\*/ }));
+  expect(screen.getByText("uri match / /orders/**")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(handleOk).not.toHaveBeenCalled();
+  await saveRule();
+  expect(handleOk.mock.calls[0][0].ruleConditions).toEqual([
+    existing,
+    {
+      paramType: "uri",
+      operator: "match",
+      paramName: "/",
+      paramValue: "/orders/**",
+    },
+    {
+      paramType: "req_method",
+      operator: "=",
+      paramName: "/",
+      paramValue: "GET",
+    },
+  ]);
+});
 
 async function saveRule() {
   await act(async () => {

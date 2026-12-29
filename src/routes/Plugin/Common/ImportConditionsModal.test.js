@@ -18,6 +18,9 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import ImportConditionsModal from "./ImportConditionsModal";
+import { initIntl } from "../../../utils/IntlUtils";
+
+beforeEach(() => initIntl("en-US"));
 
 function createModal() {
   const onApply = jest.fn();
@@ -37,6 +40,84 @@ it("selects the path and method after parsing", () => {
   component.handleParse();
   expect(component.state.selected).toEqual(["path", "method"]);
   expect(component.state.drafts).toHaveLength(3);
+});
+
+it("reviews one path scope at a time and resets it when the path or sample changes", () => {
+  const onApply = jest.fn();
+  render(
+    <ImportConditionsModal visible onApply={onApply} onCancel={jest.fn()} />,
+  );
+  const input = screen.getByLabelText("Request sample");
+  const parse = screen.getByRole("button", { name: "Parse" });
+  fireEvent.change(input, {
+    target: { value: "curl 'https://api.example.com/orders/123?tenant=gray'" },
+  });
+  fireEvent.click(parse);
+  const path = screen.getByRole("checkbox", { name: "Request path" });
+  const exact = () => screen.getByRole("radio", { name: /\/orders\/123/ });
+  expect(exact().checked).toBe(true);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Query tenant" }));
+  fireEvent.click(screen.getByRole("radio", { name: /\/orders\/\{id\}/ }));
+  expect(screen.getByText("uri pathPattern / /orders/{id}")).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: /\/orders\/\*\*/ }));
+  expect(screen.getByText("uri match / /orders/**")).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: "Query tenant" }).checked).toBe(
+    true,
+  );
+  expect(onApply).not.toHaveBeenCalled();
+
+  fireEvent.click(path);
+  expect(screen.queryByRole("radio")).toBeNull();
+  fireEvent.click(path);
+  expect(exact().checked).toBe(true);
+  fireEvent.click(screen.getByRole("radio", { name: /\/orders\/\*\*/ }));
+  fireEvent.click(parse);
+  expect(exact().checked).toBe(true);
+  fireEvent.change(input, {
+    target: { value: "curl https://api.example.com/users/7" },
+  });
+  expect(screen.queryByRole("radio")).toBeNull();
+  fireEvent.click(parse);
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    { paramType: "uri", operator: "=", paramName: "/", paramValue: "/users/7" },
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+  ]);
+});
+
+it("omits a deselected directory scope from the Chinese import dialog", () => {
+  initIntl("zh-CN");
+  const onApply = jest.fn();
+  render(
+    <ImportConditionsModal visible onApply={onApply} onCancel={jest.fn()} />,
+  );
+  fireEvent.change(screen.getByLabelText("请求示例"), {
+    target: { value: "curl https://api.example.com/orders/123" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "解析" }));
+  fireEvent.click(screen.getByRole("radio", { name: /目录及其所有子路径/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "请求路径" }));
+  fireEvent.click(screen.getByRole("button", { name: "应用所选条件" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ paramType: "req_method", paramValue: "GET" }),
+  ]);
+});
+
+it("keeps the raw path when a pattern could change its meaning", () => {
+  const onApply = jest.fn();
+  render(
+    <ImportConditionsModal visible onApply={onApply} onCancel={jest.fn()} />,
+  );
+  fireEvent.change(screen.getByLabelText("Request sample"), {
+    target: { value: "GET /files/a%2Fb HTTP/1.1\nHost: example.com\n\n" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Parse" }));
+  expect(screen.queryByRole("radio")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Apply selected" }));
+  expect(onApply).toHaveBeenCalledWith([
+    expect.objectContaining({ operator: "=", paramValue: "/files/a%2Fb" }),
+    expect.objectContaining({ paramType: "req_method" }),
+  ]);
 });
 
 it("applies only the conditions the user kept selected", () => {

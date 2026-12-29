@@ -54,6 +54,38 @@ it("uses the legacy condition shape and exact path operator", () => {
   });
 });
 
+it.each([
+  "/",
+  "/orders",
+  "/orders//123",
+  "/../123",
+  "/a/./b",
+  "/orders/*",
+  "/orders/{id}",
+  "/a;b/123",
+  "/a%2Fb/123",
+  "/orders/%2F",
+])("only offers the literal path for %s", (path) => {
+  const [draft] = buildConditionDrafts({ path });
+  expect(draft.pathOptions).toEqual([
+    { paramType: "uri", operator: "=", paramName: "/", paramValue: path },
+  ]);
+});
+
+it("only varies the final segment and keeps a trailing slash as a directory", () => {
+  const [file] = buildConditionDrafts({ path: "/v1.0/orders/123" });
+  expect(file.pathOptions.map((option) => option.paramValue)).toEqual([
+    "/v1.0/orders/123",
+    "/v1.0/orders/{id}",
+    "/v1.0/orders/**",
+  ]);
+  const [directory] = buildConditionDrafts({ path: "/orders/" });
+  expect(directory.pathOptions.map((option) => option.paramValue)).toEqual([
+    "/orders/",
+    "/orders/**",
+  ]);
+});
+
 it("offers host, header and query as unselected drafts", () => {
   const drafts = buildConditionDrafts(request);
   const domain = drafts.find((item) => item.key === "domain");
@@ -90,7 +122,11 @@ it("marks credentials and identifiers as sensitive without preselecting them", (
     cookies: [{ name: "session", value: "s1" }],
   });
   const byName = (name) =>
-    drafts.find((item) => item.label === `Header ${name}`);
+    drafts.find(
+      (item) =>
+        item.condition.paramType === "header" &&
+        item.condition.paramName === name,
+    );
   expect(byName("Authorization").sensitive).toBe(true);
   expect(byName("X-Request-Id").sensitive).toBe(true);
   expect(byName("X-Tenant").sensitive).toBe(false);
@@ -313,6 +349,24 @@ it("compares exact URI conditions by path despite different stored names", () =>
   expect(merged[0]).toBe(saved);
   expect(mergeConditions([pattern], [exact])).toEqual([pattern, exact]);
 });
+
+it.each(["pathPattern", "match"])(
+  "reuses a stored %s URI with a different placeholder",
+  (operator) => {
+    const [draft] = buildConditionDrafts(request);
+    const option = draft.pathOptions.find((item) => item.operator === operator);
+    const stored = {
+      ...option,
+      id: "saved",
+      paramName: "path",
+      paramValue: ` ${option.paramValue} `,
+    };
+    expect(mergeConditions([stored], [option, draft.condition])).toEqual([
+      stored,
+      draft.condition,
+    ]);
+  },
+);
 
 it("skips equality values that Admin saves identically", () => {
   const saved = {
