@@ -389,12 +389,13 @@ it("reloads selectors and rules with only the page filters", () => {
     },
     { put: selectorPut },
   );
-  expect(selectorReload.next().value).toEqual(
-    selectorPut({
-      type: "fetchSelector",
-      payload: { pluginId: "divide", currentPage: 2, pageSize: 20 },
-    }),
-  );
+  selectorReload.next();
+  expect(selectorReload.next().done).toBe(true);
+  expect(selectorPut).toHaveBeenCalledTimes(1);
+  expect(selectorPut).toHaveBeenCalledWith({
+    type: "fetchSelector",
+    payload: { pluginId: "divide", currentPage: 2, pageSize: 20 },
+  });
 
   const rulePut = jest.fn();
   const ruleReload = model.effects.reloadRule(
@@ -408,12 +409,13 @@ it("reloads selectors and rules with only the page filters", () => {
     },
     { put: rulePut },
   );
-  expect(ruleReload.next().value).toEqual(
-    rulePut({
-      type: "fetchRule",
-      payload: { selectorId: "s-1", currentPage: 2, pageSize: 20 },
-    }),
-  );
+  ruleReload.next();
+  expect(ruleReload.next().done).toBe(true);
+  expect(rulePut).toHaveBeenCalledTimes(1);
+  expect(rulePut).toHaveBeenCalledWith({
+    type: "fetchRule",
+    payload: { selectorId: "s-1", currentPage: 2, pageSize: 20 },
+  });
 });
 
 it("keeps unrelated state when selector and rule pages load", () => {
