@@ -206,3 +206,75 @@ it("clears selections and pending editors when switching namespaces", () => {
   act(() => edit.callback(<span>Old editor</span>));
   expect(screen.queryByText("Old editor")).toBeNull();
 });
+
+it("clears checked namespace plugins when name filter changes and never deletes hidden rows", () => {
+  const { dispatch, props, rerender } = setup();
+  const secondRecord = { ...record(), id: "row-2", key: "row-2", name: "waf" };
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+  expect(screen.getByText("SHENYU.COMMON.SURE")).toBeTruthy();
+
+  fireEvent.change(screen.getByPlaceholderText("SHENYU.PLUGIN.INPUTNAME"), {
+    target: { value: "waf" },
+  });
+  expect(screen.queryByText("SHENYU.COMMON.SURE")).toBeNull();
+  expect(screen.getAllByRole("checkbox")[1].checked).toBe(false);
+
+  rerender(
+    <Page
+      {...props}
+      namespacePlugin={{ namespacePluginList: [secondRecord], total: 1 }}
+    />,
+  );
+  dispatch.mockClear();
+  // Deleting without selecting B must not dispatch the hidden row A.
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      type: "namespacePlugin/delete",
+      payload: { list: ["row-2"], namespaceId: "ns-1" },
+    }),
+  );
+});
+
+it("clears checked namespace plugins when status filter changes and ignores delayed batch toggle", () => {
+  const { dispatch, ref } = setup();
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByText("SHENYU.PLUGIN.BATCH"));
+  const detail = dispatch.mock.calls.at(-1)[0];
+  expect(detail.type).toBe("namespacePlugin/fetchItem");
+
+  act(() => ref.current.enabledOnchange("0"));
+  expect(screen.getAllByRole("checkbox")[1].checked).toBe(false);
+  dispatch.mockClear();
+  act(() => detail.callback(record()));
+  expect(updateNamespacePluginsEnabled).not.toHaveBeenCalled();
+});
+
+it("keeps checked namespace plugins when paging within the same filters", () => {
+  const { dispatch, props, rerender } = setup();
+  const secondRecord = { ...record(), id: "row-2", key: "row-2", name: "waf" };
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByLabelText("Next"));
+  rerender(
+    <Page
+      {...props}
+      namespacePlugin={{ namespacePluginList: [secondRecord], total: 30 }}
+    />,
+  );
+  fireEvent.click(screen.getAllByRole("checkbox")[1]);
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      type: "namespacePlugin/delete",
+      payload: { list: ["row-1", "row-2"], namespaceId: "ns-1" },
+    }),
+  );
+});

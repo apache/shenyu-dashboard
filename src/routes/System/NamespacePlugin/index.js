@@ -56,6 +56,7 @@ const { Option } = Select;
 export default class NamespacePlugin extends Component {
   constructor(props) {
     super(props);
+    this.filterRevision = 0;
     this.state = {
       currentPage: 1,
       pageSize: 12,
@@ -81,6 +82,7 @@ export default class NamespacePlugin extends Component {
       this.changeLocale(language);
     }
     if (prevProps.currentNamespaceId !== currentNamespaceId) {
+      this.filterRevision += 1;
       this.setState(
         { currentPage: 1, selectedRowKeys: [], popup: "" },
         this.query,
@@ -152,12 +154,20 @@ export default class NamespacePlugin extends Component {
     });
   };
 
+  changeFilter = (patch) => {
+    this.filterRevision += 1;
+    this.setState(
+      { ...patch, currentPage: 1, selectedRowKeys: [] },
+      this.query,
+    );
+  };
+
   searchOnchange = (e) => {
-    this.setState({ name: e.target.value, currentPage: 1 }, this.query);
+    this.changeFilter({ name: e.target.value });
   };
 
   enabledOnchange = (e) => {
-    this.setState({ enabled: e, currentPage: 1 }, this.query);
+    this.changeFilter({ enabled: e });
   };
 
   searchClick = () => {
@@ -209,11 +219,13 @@ export default class NamespacePlugin extends Component {
   enableClick = () => {
     const { dispatch, currentNamespaceId } = this.props;
     const { selectedRowKeys } = this.state;
+    const filterRevision = this.filterRevision;
     if (selectedRowKeys && selectedRowKeys.length > 0) {
       dispatch({
         type: "namespacePlugin/fetchItem",
         payload: { id: selectedRowKeys[0], namespaceId: currentNamespaceId },
         callback: (plugin) => {
+          if (filterRevision !== this.filterRevision) return;
           this.statusSwitch({
             list: selectedRowKeys,
             enabled: !plugin.enabled,
@@ -493,6 +505,7 @@ export default class NamespacePlugin extends Component {
             <AuthButton perms="system:plugin:delete">
               {({ icon }) => (
                 <Popconfirm
+                  key={JSON.stringify([name, enabled, selectedRowKeys])}
                   title={getIntlContent("SHENYU.COMMON.DELETE")}
                   position="bottom"
                   motion={false}
