@@ -25,6 +25,7 @@ import Modal from "../../../components/ui/Modal";
 import { message } from "../../../components/ui/feedback";
 import { getIntlContent } from "../../../utils/IntlUtils";
 import { clipboardCopy } from "../../../utils/utils";
+import { parseRequestConfig } from "./requestConfig";
 
 const { TextArea } = Input;
 const { TabPane } = Tabs;
@@ -49,7 +50,7 @@ class JsonEditModal extends Component {
           flattenedData = {
             name: toolName,
             parameters: handleObj.parameters || [],
-            requestConfig: handleObj.requestConfig || "{}",
+            requestConfig: handleObj.requestConfig ?? "{}",
             description: handleObj.description || "",
           };
           flattenedText = JSON.stringify(flattenedData, null, 2);
@@ -106,7 +107,7 @@ class JsonEditModal extends Component {
           flattenedData = {
             name: toolName,
             parameters: handleObj.parameters || [],
-            requestConfig: handleObj.requestConfig || "{}",
+            requestConfig: handleObj.requestConfig ?? "{}",
             description: handleObj.description || "",
           };
           flattenedText = JSON.stringify(flattenedData, null, 2);
@@ -357,6 +358,12 @@ class JsonEditModal extends Component {
         );
         return;
       }
+    }
+
+    const { error } = parseRequestConfig(finalJsonData.requestConfig);
+    if (error) {
+      message.error(error);
+      return;
     }
 
     // 验证必要字段
