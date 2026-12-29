@@ -41,6 +41,7 @@ import AuthButton from "../../../utils/AuthButton";
 export default class Role extends Component {
   constructor(props) {
     super(props);
+    this.appliedRoleName = "";
     this.state = {
       currentPage: 1,
       pageSize: 12,
@@ -132,11 +133,19 @@ export default class Role extends Component {
 
   searchOnchange = (e) => {
     const roleName = e.target.value;
-    this.setState({ roleName });
+    this.setState({ roleName, selectedRowKeys: [] });
   };
 
   searchClick = () => {
-    this.setState({ currentPage: 1 }, this.getAllRoles);
+    const { roleName } = this.state;
+    const filterChanged = roleName !== this.appliedRoleName;
+    this.appliedRoleName = roleName;
+    this.setState(
+      filterChanged
+        ? { currentPage: 1, selectedRowKeys: [] }
+        : { currentPage: 1 },
+      this.getAllRoles,
+    );
   };
 
   deleteClick = () => {
@@ -304,6 +313,7 @@ export default class Role extends Component {
             <AuthButton perms="system:role:delete">
               {({ icon }) => (
                 <Popconfirm
+                  key={JSON.stringify([roleName, selectedRowKeys])}
                   title={getIntlContent("SHENYU.COMMON.DELETE")}
                   position="bottom"
                   motion={false}

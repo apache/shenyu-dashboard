@@ -22,6 +22,7 @@ import {
   fireEvent,
   act,
   waitFor,
+  within,
 } from "@testing-library/react";
 import ConnectedRole from "./index";
 
@@ -62,27 +63,37 @@ jest.mock("./AddModal", () => (props) => (
 const Role = ConnectedRole.WrappedComponent;
 const mockDenied = new Set();
 beforeEach(() => mockDenied.clear());
-function setup() {
-  const dispatch = jest.fn();
-  render(
+const roles = [
+  {
+    id: "role-1",
+    key: "role-1",
+    roleName: "Reader",
+    description: "read only",
+  },
+];
+const otherRole = {
+  id: "role-2",
+  key: "role-2",
+  roleName: "Writer",
+  description: "write access",
+};
+function page(dispatch, roleList = roles) {
+  return (
     <Role
       role={{
-        roleList: [
-          {
-            id: "role-1",
-            key: "role-1",
-            roleName: "Reader",
-            description: "read only",
-          },
-        ],
+        roleList,
         total: 30,
       }}
       resource={{}}
       dispatch={dispatch}
       language="en-US"
       loading={false}
-    />,
+    />
   );
+}
+function setup() {
+  const dispatch = jest.fn();
+  render(page(dispatch));
   return dispatch;
 }
 it("queries only on submit and requests the next page once", () => {
@@ -185,4 +196,71 @@ it("resets page size once and keeps the role-name filter", async () => {
     type: "role/fetch",
     payload: { roleName: "Reader", currentPage: 1, pageSize: 20 },
   });
+});
+
+it("clears checked roles and closes delete confirmation when the name filter changes", () => {
+  const dispatch = jest.fn();
+  const { rerender } = render(page(dispatch));
+  const checkRow = (name) =>
+    fireEvent.click(
+      within(screen.getByText(name, { exact: true }).closest("tr")).getByRole(
+        "checkbox",
+      ),
+    );
+  const remove = () =>
+    fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+
+  checkRow("Reader");
+  remove();
+  expect(screen.getByText("SHENYU.COMMON.SURE")).toBeTruthy();
+
+  fireEvent.change(
+    screen.getByPlaceholderText("SHENYU.SYSTEM.ROLE.INPUT.NAME"),
+    { target: { value: "Writer" } },
+  );
+  expect(screen.queryByText("SHENYU.COMMON.SURE")).toBeNull();
+  expect(
+    within(screen.getByText("Reader", { exact: true }).closest("tr")).getByRole(
+      "checkbox",
+    ).checked,
+  ).toBe(false);
+
+  // Even if the user re-checks a stale row before submitting, submitting the new filter clears it.
+  checkRow("Reader");
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.SEARCH"));
+  rerender(page(dispatch, [otherRole]));
+  checkRow("Writer");
+  remove();
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      type: "role/delete",
+      payload: { list: ["role-2"] },
+    }),
+  );
+});
+
+it("keeps checked roles across pages of the same search", () => {
+  const dispatch = jest.fn();
+  const { rerender } = render(page(dispatch));
+  fireEvent.click(
+    within(screen.getByText("Reader", { exact: true }).closest("tr")).getByRole(
+      "checkbox",
+    ),
+  );
+  fireEvent.click(screen.getByLabelText("Next"));
+  rerender(page(dispatch, [otherRole]));
+  fireEvent.click(
+    within(screen.getByText("Writer", { exact: true }).closest("tr")).getByRole(
+      "checkbox",
+    ),
+  );
+  fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+  fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+  expect(dispatch).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      type: "role/delete",
+      payload: { list: ["role-1", "role-2"] },
+    }),
+  );
 });
