@@ -17,7 +17,7 @@
 
 import React from "react";
 import ReactJson from "@microlink/react-json-view";
-import { fireEvent, render, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import fetch from "../../../utils/fetch";
 import {
   createOrUpdateMockRequest,
@@ -288,27 +288,94 @@ it("saves the mock target as an origin and a path", async () => {
   });
 });
 
-it("submits query-tab rows as bizParam", async () => {
-  const { container, getByText } = render(
-    <ApiContext.Provider
-      value={{
-        ...contextValue,
-        apiMock: {
-          ...contextValue.apiMock,
-          query: '[{"index":0,"key":"q","value":"1"}]',
-        },
-      }}
-    >
-      <ApiDebug />
-    </ApiContext.Provider>,
+const debugPanel = (mock) => (
+  <ApiContext.Provider
+    value={{ ...contextValue, apiMock: { ...contextValue.apiMock, ...mock } }}
+  >
+    <ApiDebug />
+  </ApiContext.Provider>
+);
+
+const sendRequest = async () => {
+  const index = fetch.mock.calls.length;
+  fireEvent.click(screen.getByText("SHENYU.DOCUMENT.APIDOC.INFO.SEND.REQUEST"));
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(index + 1));
+  return JSON.parse(fetch.mock.calls[index][1].body);
+};
+
+it("sends the same GET parameters before and after reopening a saved Query", async () => {
+  createOrUpdateMockRequest.mockResolvedValue({ code: 200, message: "ok" });
+  getApiMockRequest.mockResolvedValue({ code: 200, data: { id: "mock-1" } });
+  const query = '[{"index":0,"key":"q","value":"abc"}]';
+  const { unmount } = render(
+    debugPanel({
+      header: '[{"key":"Content-Type","value":"application/json"}]',
+      query,
+    }),
   );
+  fireEvent.click(screen.getByText("SHENYU.DOCUMENT.APIDOC.DEBUG.MOCK.QUERY"));
+  const original = await sendRequest();
+  expect(original).toMatchObject({
+    httpMethod: "GET",
+    querys: query,
+    bizParam: { q: "abc" },
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+  });
 
-  fireEvent.click(getByText("SHENYU.DOCUMENT.APIDOC.DEBUG.MOCK.QUERY"));
-  fireEvent.submit(container.querySelector("form"));
+  fireEvent.click(screen.getByText("SHENYU.DOCUMENT.APIDOC.DEBUG.MOCK.SAVE"));
+  await waitFor(() => expect(getApiMockRequest).toHaveBeenCalled());
+  const saved = createOrUpdateMockRequest.mock.calls[0][0];
+  unmount();
+  render(debugPanel(saved));
 
-  await waitFor(() => expect(fetch).toHaveBeenCalled());
-  expect(JSON.parse(fetch.mock.calls[0][1].body).bizParam).toEqual({
-    q: "1",
+  expect(await sendRequest()).toEqual(original);
+  expect(
+    screen.getByRole("tab", { name: /MOCK\.QUERY/, selected: true }),
+  ).toBeTruthy();
+});
+
+it("restores legacy object fields when the mock arrives after mount", async () => {
+  const { rerender } = render(debugPanel({}));
+  rerender(
+    debugPanel({
+      header:
+        '{"Content-type":"application/x-www-form-urlencoded; charset=UTF-8","X-Test":"keep"}',
+      query: '{"q":"abc"}',
+      body: '{"q":"body","page":1}',
+    }),
+  );
+  expect(await sendRequest()).toMatchObject({
+    headers: { "X-Test": "keep" },
+    bizParam: { q: "abc", page: 1 },
+  });
+
+  fireEvent.click(screen.getByText("SHENYU.DOCUMENT.APIDOC.DEBUG.MOCK.BODY"));
+  expect(await sendRequest()).toMatchObject({
+    headers: { "Content-Type": "application/json", "X-Test": "keep" },
+    bizParam: { q: "body", page: 1 },
+  });
+});
+
+it("keeps inactive Query rows out of a saved JSON request", async () => {
+  const query = '[{"key":"q","value":"abc"}]';
+  const { rerender } = render(debugPanel({ query, header: null }));
+  rerender(
+    debugPanel({
+      header: JSON.stringify([
+        { key: "Content-Type", value: "application/x-www-form-urlencoded" },
+        { key: "Content-Type", value: "application/json" },
+      ]),
+      query,
+    }),
+  );
+  expect((await sendRequest()).bizParam).toEqual({});
+});
+
+it("restores a query-only GET saved without a header", async () => {
+  render(debugPanel({ header: null, query: '[{"key":"q","value":"abc"}]' }));
+  expect(await sendRequest()).toMatchObject({
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    bizParam: { q: "abc" },
   });
 });
 

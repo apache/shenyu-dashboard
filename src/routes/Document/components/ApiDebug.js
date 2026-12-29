@@ -53,6 +53,9 @@ import { buildEnvironmentHost, isValidHttpUrl } from "../../../utils/UrlUtils";
 const { Title, Text, Paragraph } = Typography;
 const { TabPane } = Tabs;
 const FormItem = Form.Item;
+const JSON_CONTENT_TYPE = "application/json";
+const FORM_CONTENT_TYPE = "application/x-www-form-urlencoded";
+
 // The form owns the composed URL; the two controls edit its origin and path.
 const RequestAddress = forwardRef(
   ({ initialValue, envProps, onAddressChange, onChange }, ref) => {
@@ -114,6 +117,34 @@ const objectToArray = (obj) => {
   }));
 };
 
+const parseMockRows = (value) => {
+  const parsed = safeParse(value, []);
+  if (Array.isArray(parsed)) {
+    return parsed.filter((row) => row && typeof row === "object");
+  }
+  // Older mocks stored headers and query parameters as JSON objects.
+  return typeof parsed === "object" ? objectToArray(parsed) : [];
+};
+
+const isContentType = ({ key }) => /^content-type$/i.test(key);
+
+const getSavedParamTab = (headers, query, body, method) => {
+  // Both panes are saved. The last Content-Type wins on submit.
+  const contentType = headers.filter(isContentType).pop()?.value;
+  const mediaType = String(contentType ?? "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
+  if (mediaType === FORM_CONTENT_TYPE) return "2";
+  if (mediaType === JSON_CONTENT_TYPE) return "1";
+
+  const queryOnly =
+    method === "GET" &&
+    query.some(({ key }) => key) &&
+    Object.keys(body).length === 0;
+  return queryOnly ? "2" : "1";
+};
+
 const arrayToObject = (arr) => {
   return (arr ?? []).reduce((acc, curr) => {
     if (curr.key) {
@@ -123,17 +154,14 @@ const arrayToObject = (arr) => {
   }, {});
 };
 
-const mergeArrays = (arr1, arr2) => {
-  const mergedArray = arr1.map((item) => {
-    const override = arr2.find((it) => it.key === item.key);
-    return override ? { ...item, value: override.value } : { ...item };
-  });
-  arr2.forEach((item2) => {
-    if (!mergedArray.some((item) => item.key === item2.key)) {
-      mergedArray.push(item2);
-    }
-  });
-  return mergedArray;
+const getHeadersForTab = (key, headers = []) => {
+  const value = key === "1" ? JSON_CONTENT_TYPE : FORM_CONTENT_TYPE;
+  if (!headers.some(isContentType)) {
+    return [...headers, { index: headers.length, key: "Content-Type", value }];
+  }
+  return headers.map((row) =>
+    isContentType(row) ? { ...row, key: "Content-Type", value } : row,
+  );
 };
 
 const FCForm = forwardRef(({ form, onSubmit }, ref) => {
@@ -165,13 +193,6 @@ const FCForm = forwardRef(({ form, onSubmit }, ref) => {
   });
   const [activeKey, setActiveKey] = useState("1");
 
-  const getDefaultHeaderByKey = (key) => {
-    return objectToArray({
-      "Content-Type":
-        key === "1" ? "application/json" : "application/x-www-form-urlencoded",
-    });
-  };
-
   useEffect(() => {
     // a saved mock may store the whole url: split it into the origin/path pair the form edits
     const savedUrl = isValidHttpUrl(apiMock.url) ? new URL(apiMock.url) : null;
@@ -179,6 +200,21 @@ const FCForm = forwardRef(({ form, onSubmit }, ref) => {
     const path = savedUrl
       ? `${savedUrl.pathname}${savedUrl.search}`
       : apiMock.url;
+    const headerRows = parseMockRows(apiMock.header);
+    const queryRows = parseMockRows(apiMock.query);
+    const body = safeParse(apiMock.body, {});
+    const tab = getSavedParamTab(
+      headerRows,
+      queryRows,
+      body,
+      Method[apiDetail.httpMethod],
+    );
+    const header = JSON.stringify(
+      apiMock.header ? headerRows : getHeadersForTab(tab),
+    );
+    const query = JSON.stringify(queryRows);
+    setActiveKey(tab);
+    setRequestJson(body);
     setInitialValue({
       id: apiMock.id,
       apiId: apiDetail.id,
@@ -186,23 +222,18 @@ const FCForm = forwardRef(({ form, onSubmit }, ref) => {
       port: apiMock.port,
       url: path || apiDetail.apiPath,
       pathVariable: apiMock.pathVariable,
-      query: apiMock.query,
-      header: apiMock.header || null,
+      query,
+      header,
       body: apiMock.body,
       envId: undefined,
     });
     // reset by apiMock identity: equal-looking values must still clear the form
-    form.setFieldsValue({
-      headers:
-        apiMock.header || JSON.stringify(getDefaultHeaderByKey(activeKey)),
-      querys: apiMock.query || "[]",
-    });
+    form.setFieldsValue({ headers: header, querys: query });
     form.resetFields(["requestUrl"]);
     const restoredPath = path || apiDetail.apiPath;
     if (host && restoredPath) {
       form.setFieldsValue({ requestUrl: `${host}${restoredPath}` });
     }
-    setRequestJson(safeParse(apiMock.body, {}));
   }, [apiMock]);
 
   useEffect(() => {
@@ -306,19 +337,17 @@ const FCForm = forwardRef(({ form, onSubmit }, ref) => {
     form.resetFields(["requestUrl"]);
     // set the fields explicitly: state-dependent effects do not re-run on null -> null
     form.setFieldsValue({
-      headers: JSON.stringify(getDefaultHeaderByKey(activeKey)),
+      headers: JSON.stringify(getHeadersForTab(activeKey)),
       querys: "[]",
     });
   };
 
   const changeParamTab = (key) => {
     setActiveKey(key);
-    let header = form.getFieldsValue().headers;
-    let headerJson = mergeArrays(
-      safeParse(header, []),
-      getDefaultHeaderByKey(key),
-    );
-    form.setFieldsValue({ headers: JSON.stringify(headerJson) });
+    const headers = parseMockRows(form.getFieldValue("headers"));
+    form.setFieldsValue({
+      headers: JSON.stringify(getHeadersForTab(key, headers)),
+    });
   };
 
   return (
