@@ -45,12 +45,15 @@ const data = {
   enabled: false,
   handle: JSON.stringify(handle),
 };
-it("keeps rule identity and zero/false values in separate JSON editing", () => {
+it("copies and saves the renamed tool with its zero/false values in separate mode", () => {
   const onOk = jest.fn();
   render(<JsonEditModal visible data={data} onOk={onOk} />);
   fireEvent.change(
     screen.getByPlaceholderText("SHENYU.MCP.JSON.EDIT.TOOL.NAME.PLACEHOLDER"),
     { target: { value: "renamed" } },
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "SHENYU.MCP.JSON.EDIT.COPY" }),
   );
   fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
   const value = onOk.mock.calls[0][0];
@@ -63,6 +66,10 @@ it("keeps rule identity and zero/false values in separate JSON editing", () => {
     }),
   );
   expect(JSON.parse(value.handle)).toEqual(handle);
+  expect(JSON.parse(clipboardCopy.mock.calls[0][0])).toEqual({
+    ...handle,
+    name: value.name,
+  });
 });
 it("supports unified JSON editing and the preview tab", () => {
   const onOk = jest.fn();
@@ -80,13 +87,17 @@ it("supports unified JSON editing and the preview tab", () => {
   expect(onOk.mock.calls[0][0].name).toBe("unified");
   expect(JSON.parse(onOk.mock.calls[0][0].handle)).toEqual(handle);
 });
-it("blocks invalid JSON submission", () => {
+it("lets the user copy an unfinished draft but blocks submission", () => {
   const onOk = jest.fn();
   render(<JsonEditModal visible data={data} onOk={onOk} />);
   fireEvent.change(
     screen.getByPlaceholderText("SHENYU.MCP.JSON.EDIT.UNIFIED.PLACEHOLDER"),
     { target: { value: "{" } },
   );
+  fireEvent.click(
+    screen.getByRole("button", { name: "SHENYU.MCP.JSON.EDIT.COPY" }),
+  );
+  expect(clipboardCopy).toHaveBeenCalledWith("{");
   fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
   expect(onOk).not.toHaveBeenCalled();
   expect(message.error).toHaveBeenCalled();
