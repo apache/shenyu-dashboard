@@ -122,14 +122,23 @@ export default class Resource extends Component {
               menuTree={menuTree}
               {...resource}
               handleOk={(values) => {
-                const { icon, sort, parentId, id } = values;
+                const { icon, sort = resource.sort } = values;
                 dispatch({
                   type: "resource/update",
                   payload: {
                     icon,
                     sort,
-                    parentId,
-                    id,
+                    id: resource.id,
+                    parentId: resource.parentId,
+                    title: resource.title,
+                    name: resource.name,
+                    url: resource.url,
+                    component: resource.component,
+                    resourceType: resource.resourceType,
+                    isLeaf: resource.isLeaf,
+                    isRoute: resource.isRoute,
+                    perms: resource.perms,
+                    status: resource.status,
                   },
                   callback: () => {
                     if (resource.resourceType === 2) {
