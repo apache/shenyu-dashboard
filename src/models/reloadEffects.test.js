@@ -105,8 +105,9 @@ describe("reload effects", () => {
       call(updateShenYuDictEnabled, payload),
     );
     expect(generator.next({ code: 200 }).value).toEqual(
-      put({ type: "reload", fetchValue }),
+      put({ type: "invalidateByType" }),
     );
+    expect(generator.next().value).toEqual(put({ type: "reload", fetchValue }));
     expect(generator.next().done).toBe(true);
   });
 
@@ -129,8 +130,9 @@ describe("reload effects", () => {
       call(updateShenYuDictEnabled, payload),
     );
     expect(generator.next({ code: 200 }).value).toEqual(
-      put({ type: "reload", fetchValue }),
+      put({ type: "invalidateByType" }),
     );
+    expect(generator.next().value).toEqual(put({ type: "reload", fetchValue }));
     expect(callback).toHaveBeenCalledTimes(1);
     expect(generator.next().done).toBe(true);
   });
