@@ -31,6 +31,12 @@ class InlineSearch extends React.Component {
     this.props.onClick(searchCont);
   };
 
+  handleFilterChange = () => {
+    if (this.props.onFilterChange) {
+      this.props.onFilterChange();
+    }
+  };
+
   render() {
     const { getFieldDecorator } = this.props.form;
     return (
@@ -45,6 +51,7 @@ class InlineSearch extends React.Component {
           })(
             <Input
               allowClear
+              onChange={this.handleFilterChange}
               placeholder={getIntlContent("SHENYU.AUTH.INPUTAPPKEY")}
             />,
           )}
@@ -56,6 +63,7 @@ class InlineSearch extends React.Component {
             <Input
               allowClear
               type="tel"
+              onChange={this.handleFilterChange}
               placeholder={getIntlContent("SHENYU.AUTH.TELPHONE")}
             />,
           )}
