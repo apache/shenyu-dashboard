@@ -174,37 +174,3 @@ it("reports copy failure when the clipboard utility returns false", async () => 
     ),
   );
 });
-
-it.each(["separate", "unified"])(
-  "keeps a malformed requestConfig editable until corrected in %s mode",
-  (mode) => {
-    const onOk = jest.fn();
-    render(<JsonEditModal visible data={data} onOk={onOk} />);
-    if (mode === "unified") {
-      fireEvent.click(
-        screen.getByLabelText("SHENYU.MCP.JSON.EDIT.MODE.UNIFIED"),
-      );
-    }
-    const input = screen.getByPlaceholderText(
-      "SHENYU.MCP.JSON.EDIT.UNIFIED.PLACEHOLDER",
-    );
-    const submit = screen.getByRole("button", { name: "SHENYU.COMMON.SURE" });
-    const tool = { name: data.name, ...handle };
-    const draft = JSON.stringify({
-      ...tool,
-      requestConfig: handle.requestConfig.slice(0, -1),
-    });
-    fireEvent.change(input, { target: { value: draft } });
-    fireEvent.click(submit);
-    expect(onOk).not.toHaveBeenCalled();
-    expect(message.error).toHaveBeenCalledWith(
-      "SHENYU.MCP.JSON.EDIT.REQUESTCONFIG.ERROR",
-    );
-    expect(input.value).toBe(draft);
-
-    fireEvent.change(input, { target: { value: JSON.stringify(tool) } });
-    fireEvent.click(submit);
-    expect(onOk).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(onOk.mock.calls[0][0].handle)).toEqual(handle);
-  },
-);

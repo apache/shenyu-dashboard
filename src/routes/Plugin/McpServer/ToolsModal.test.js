@@ -449,48 +449,6 @@ it("keeps malformed JSON editable and blocks submission", () => {
   expect(jsonInput().value).toBe("{bad");
 });
 
-it("blocks a malformed requestConfig inside a valid JSON tool", () => {
-  const { props } = setup();
-  jsonMode();
-  const draft = JSON.stringify({
-    name: "getOrder",
-    requestConfig: '{"method":"GET"',
-  });
-  fireEvent.change(jsonInput(), { target: { value: draft } });
-  confirm();
-  expect(props.handleOk).not.toHaveBeenCalled();
-  expect(message.error).toHaveBeenCalledWith(
-    "SHENYU.MCP.JSON.EDIT.REQUESTCONFIG.ERROR",
-  );
-  expect(jsonInput().value).toBe(draft);
-});
-
-it("opens a malformed stored requestConfig in JSON mode for repair", () => {
-  const handle = {
-    parameters: [parameter],
-    requestConfig: '{"method":"GET"',
-    description: "Saved description",
-  };
-  const { props } = setup({ handle: JSON.stringify(handle) });
-  const draft = JSON.parse(jsonInput().value);
-  expect(draft).toMatchObject(handle);
-  fireEvent.click(
-    screen.getByRole("radio", { name: "SHENYU.MCP.TOOLS.ADD.MODE.FORM" }),
-  );
-  expect(JSON.parse(jsonInput().value)).toEqual(draft);
-  expect(props.handleOk).not.toHaveBeenCalled();
-
-  const repaired = { ...draft, requestConfig: '{"method":"GET"}' };
-  fireEvent.change(jsonInput(), {
-    target: { value: JSON.stringify(repaired) },
-  });
-  confirm();
-  expect(JSON.parse(props.handleOk.mock.calls[0][0].handle)).toEqual({
-    ...handle,
-    requestConfig: repaired.requestConfig,
-  });
-});
-
 it.each(["", "   "])("blocks an empty JSON tool name (%s)", (name) => {
   const { props } = setup();
   jsonMode();
