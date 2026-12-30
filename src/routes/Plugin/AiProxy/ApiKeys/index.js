@@ -336,6 +336,8 @@ function ApiKeysPage({
     if (nextKey !== queryKey) {
       setSelectedRowKeys([]);
       setPendingDelete(null);
+      setData([]);
+      setTotal(0);
     }
     setQueryKey(nextKey);
     setPage(1);

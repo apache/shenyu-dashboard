@@ -437,3 +437,94 @@ it("keeps checked API keys when paging within the same filter", async () => {
     }),
   );
 });
+
+it("hides stale rows immediately during a pending changed-filter search for batch disable", async () => {
+  const secondRow = {
+    id: "key-two",
+    proxyApiKey: "synthetic-proxy-two",
+    description: "second description",
+    enabled: true,
+  };
+  await setup();
+
+  let resolveSearch;
+  api.getAiProxyApiKeys.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        resolveSearch = resolve;
+      }),
+  );
+
+  fireEvent.change(screen.getByPlaceholderText("proxyApiKey"), {
+    target: { value: "synthetic-proxy-two" },
+  });
+  search();
+
+  // While the changed-filter request is pending, the stale row must already be gone.
+  expect(screen.queryByText(row.proxyApiKey, { exact: true })).toBeNull();
+
+  await act(async () => {
+    resolveSearch({
+      code: 200,
+      data: { dataList: [secondRow], page: { totalCount: 1, totalPage: 1 } },
+    });
+  });
+  await screen.findByText(secondRow.proxyApiKey, { exact: true });
+
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "SHENYU.PLUGIN.SELECTOR.BATCH.CLOSED",
+    }),
+  );
+  expect(api.batchEnableAiProxyApiKeys).not.toHaveBeenCalled();
+});
+
+it("hides stale rows immediately during a pending changed-filter search for batch delete", async () => {
+  const secondRow = {
+    id: "key-two",
+    proxyApiKey: "synthetic-proxy-two",
+    description: "second description",
+    enabled: true,
+  };
+  await setup();
+
+  let resolveSearch;
+  api.getAiProxyApiKeys.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        resolveSearch = resolve;
+      }),
+  );
+
+  fireEvent.change(screen.getByPlaceholderText("proxyApiKey"), {
+    target: { value: "synthetic-proxy-two" },
+  });
+  search();
+
+  // While the changed-filter request is pending, the stale row must already be gone.
+  expect(screen.queryByText(row.proxyApiKey, { exact: true })).toBeNull();
+
+  await act(async () => {
+    resolveSearch({
+      code: 200,
+      data: { dataList: [secondRow], page: { totalCount: 1, totalPage: 1 } },
+    });
+  });
+  await screen.findByText(secondRow.proxyApiKey, { exact: true });
+
+  fireEvent.click(
+    within(
+      screen.getByText(secondRow.proxyApiKey, { exact: true }).closest("tr"),
+    ).getByRole("checkbox"),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "SHENYU.SYSTEM.DELETEDATA" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await waitFor(() =>
+    expect(api.batchDeleteAiProxyApiKeys).toHaveBeenCalledWith({
+      selectorId: "selector-one",
+      ids: ["key-two"],
+    }),
+  );
+});
