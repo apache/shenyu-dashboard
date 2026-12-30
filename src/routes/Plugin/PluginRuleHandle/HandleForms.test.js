@@ -192,3 +192,62 @@ it("does not drop numeric zero or false request values", () => {
     enabled: false,
   });
 });
+
+function selectOperation(rowIndex, target) {
+  const input = screen.getAllByRole("combobox")[rowIndex];
+  fireEvent.click(input);
+  const option = screen
+    .getAllByText(target)
+    .find((el) => el.closest(".semi-select-option"));
+  if (!option) throw new Error(`option ${target} not found`);
+  fireEvent.click(option);
+}
+
+describe.each([
+  ["header", "Headers", "removeHeaderKeys", "setHeaders"],
+  ["parameter", "Params", "removeParameterKeys", "setParameters"],
+  ["cookie", "Cookies", "removeCookieKeys", "setCookies"],
+])("request %s operation switch", (type, tab, removeOp, setOp) => {
+  it("switches a single-key removal to a set operation via the dropdown", () => {
+    const h = mountHandle(Request, {
+      [type]: { [removeOp]: ["X-Old"] },
+    });
+    fireEvent.click(screen.getByText(tab));
+    selectOperation(0, setOp);
+
+    const row = h.editor().state[`${type}List`][0];
+    expect(row).toHaveLength(3);
+    expect(row[2].fieldName).toBe(`${type}_value_0`);
+    expect(h.form().getFieldValue(`${type}_key_0`)).toBe("X-Old");
+    const valueInput = screen.getByPlaceholderText(
+      `SHENYU.PLUGIN.REQUEST.${type.toUpperCase()}.VALUE`,
+    );
+    fireEvent.change(valueInput, { target: { value: "new" } });
+    expect(h.read()[type][setOp]).toEqual({ "X-Old": "new" });
+  });
+});
+
+it("creates the new-key field when a single-key removal becomes a replacement", () => {
+  const h = mountHandle(Request, {
+    header: { removeHeaderKeys: ["X-Old"] },
+  });
+  fireEvent.click(screen.getByText("Headers"));
+  selectOperation(0, "replaceHeaderKeys");
+
+  const row = h.editor().state.headerList[0];
+  expect(row[2].fieldLabel).toBe("SHENYU.PLUGIN.REQUEST.HEADER.NEW.KEY");
+  const newKeyInput = screen.getByPlaceholderText(
+    "SHENYU.PLUGIN.REQUEST.HEADER.NEW.KEY",
+  );
+  fireEvent.change(newKeyInput, { target: { value: "X-New" } });
+  expect(h.read().header.replaceHeaderKeys).toEqual({ "X-Old": "X-New" });
+});
+
+it("still switches a populated set row to a removal", () => {
+  const h = mountHandle(Request, {
+    header: { setHeaders: { "X-Test": "value" } },
+  });
+  fireEvent.click(screen.getByText("Headers"));
+  selectOperation(0, "removeHeaderKeys");
+  expect(h.read().header.removeHeaderKeys).toEqual(["X-Test", "value"]);
+});
