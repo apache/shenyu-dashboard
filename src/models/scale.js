@@ -40,10 +40,12 @@ export default {
   effects: {
     *fetchPolicy(_, { call, put }) {
       const response = yield call(getAllScalePolicies);
-      yield put({
-        type: "savePolicy",
-        payload: response.data.sort((a, b) => a.sort - b.sort),
-      });
+      if (response.code === 200) {
+        yield put({
+          type: "savePolicy",
+          payload: response.data.sort((a, b) => a.sort - b.sort),
+        });
+      }
     },
     *fetchPolicyItem({ payload, callback }, { call }) {
       const json = yield call(getScalePolicy, payload);
@@ -66,10 +68,12 @@ export default {
     },
     *fetchRule({ payload }, { call, put }) {
       const response = yield call(getScaleRules, payload);
-      yield put({
-        type: "saveRule",
-        payload: response.data,
-      });
+      if (response.code === 200) {
+        yield put({
+          type: "saveRule",
+          payload: response.data,
+        });
+      }
     },
     *fetchRuleItem({ payload, callback }, { call }) {
       const json = yield call(getScaleRule, payload);

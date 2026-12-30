@@ -19,17 +19,30 @@ import React, { Component } from "react";
 import Banner from "@douyinfe/semi-ui/lib/es/banner";
 import Button from "@douyinfe/semi-ui/lib/es/button";
 import Checkbox from "@douyinfe/semi-ui/lib/es/checkbox";
+import Radio from "@douyinfe/semi-ui/lib/es/radio";
 import Tag from "@douyinfe/semi-ui/lib/es/tag";
 import Input from "../../../components/ui/Input";
 import Modal from "../../../components/ui/Modal";
 import {
   buildConditionDrafts,
+  FIXED_PARAM_TYPES,
   toConditions,
 } from "../../../utils/conditionDraft";
+import { getIntlContent } from "../../../utils/IntlUtils";
 import { parseRequestSample } from "../../../utils/requestSample";
 
 const { TextArea } = Input;
-const title = "Import from cURL or HTTP request";
+const scopeLabels = {
+  "=": "SHENYU.IMPORT.EXACT",
+  pathPattern: "SHENYU.IMPORT.SEGMENT",
+  match: "SHENYU.IMPORT.DIRECTORY",
+};
+
+function fieldLabel({ paramType, paramName }) {
+  const label = getIntlContent(`SHENYU.IMPORT.FIELD.${paramType}`);
+  if (FIXED_PARAM_TYPES.includes(paramType)) return label;
+  return `${label} ${paramName || getIntlContent("SHENYU.IMPORT.BLANK")}`;
+}
 
 class ImportConditionsModal extends Component {
   constructor(props) {
@@ -55,10 +68,23 @@ class ImportConditionsModal extends Component {
   };
 
   handleToggle = (key, checked) => {
+    if (key === "path" && !checked) this.handlePathChange("=");
     this.setState((previous) => {
       const selected = previous.selected.filter((item) => item !== key);
       return { selected: checked ? selected.concat(key) : selected };
     });
+  };
+
+  handlePathChange = (operator) => {
+    this.setState(({ drafts }) => ({
+      drafts: drafts.map((item) => {
+        if (item.key !== "path") return item;
+        const condition = item.pathOptions.find(
+          (option) => option.operator === operator,
+        );
+        return { ...item, condition };
+      }),
+    }));
   };
 
   handleApply = () => {
@@ -88,7 +114,7 @@ class ImportConditionsModal extends Component {
       <Banner
         type="warning"
         closeIcon={null}
-        title="This sample is only partly supported"
+        title={getIntlContent("SHENYU.IMPORT.PARTIAL")}
         description={
           <ul>
             {sample.issues.map((issue) => (
@@ -103,18 +129,36 @@ class ImportConditionsModal extends Component {
   renderDrafts = () => {
     const { drafts, selected } = this.state;
     return drafts.map((item) => (
-      <div key={item.key} style={{ marginBottom: 8 }}>
+      <div key={item.key} style={{ marginBottom: 8, overflowWrap: "anywhere" }}>
         <Checkbox
           checked={selected.indexOf(item.key) !== -1}
           onChange={(e) => this.handleToggle(item.key, e.target.checked)}
         >
-          {item.label}
+          {fieldLabel(item.condition)}
         </Checkbox>
-        {item.sensitive && <Tag color="red">credential</Tag>}
-        <code style={{ marginLeft: 8 }}>
+        {item.sensitive && (
+          <Tag color="red">{getIntlContent("SHENYU.IMPORT.CREDENTIAL")}</Tag>
+        )}
+        <code style={{ display: "block", marginLeft: 24 }}>
           {item.condition.paramType} {item.condition.operator}{" "}
           {item.condition.paramName} {item.condition.paramValue}
         </code>
+        {item.pathOptions?.length > 1 && selected.includes(item.key) && (
+          <Radio.Group
+            aria-label={getIntlContent("SHENYU.IMPORT.SCOPE")}
+            direction="vertical"
+            style={{ display: "flex", margin: "8px 0 16px 24px" }}
+            value={item.condition.operator}
+            onChange={(event) => this.handlePathChange(event.target.value)}
+          >
+            {item.pathOptions.map(({ operator, paramValue }) => (
+              <Radio key={operator} value={operator}>
+                {getIntlContent(scopeLabels[operator])}
+                <code style={{ marginLeft: 8 }}>{paramValue}</code>
+              </Radio>
+            ))}
+          </Radio.Group>
+        )}
       </div>
     ));
   };
@@ -122,6 +166,7 @@ class ImportConditionsModal extends Component {
   render() {
     const { visible } = this.props;
     const { drafts, selected } = this.state;
+    const title = getIntlContent("SHENYU.IMPORT.TITLE");
     return (
       <Modal
         visible={visible}
@@ -138,10 +183,10 @@ class ImportConditionsModal extends Component {
         onCancel={this.handleCancel}
         footer={[
           <Button key="cancel" onClick={this.handleCancel}>
-            Cancel
+            {getIntlContent("SHENYU.IMPORT.CANCEL")}
           </Button>,
           <Button key="parse" onClick={this.handleParse}>
-            Parse
+            {getIntlContent("SHENYU.IMPORT.PARSE")}
           </Button>,
           <Button
             key="apply"
@@ -149,22 +194,18 @@ class ImportConditionsModal extends Component {
             disabled={selected.length === 0}
             onClick={this.handleApply}
           >
-            Apply selected
+            {getIntlContent("SHENYU.IMPORT.APPLY")}
           </Button>,
         ]}
       >
         <TextArea
-          aria-label="Request sample"
+          aria-label={getIntlContent("SHENYU.IMPORT.SAMPLE")}
           rows={6}
           value={this.state.text}
           onChange={(e) => this.reset(e.target.value)}
           placeholder="curl 'https://api.example.com/orders/123' -H 'X-Version: v2'"
         />
-        <p>
-          Parsing is local. Nothing is sent, executed or saved until you apply
-          and submit the form. Only the request path and method are selected by
-          default; a single sample does not establish routing intent.
-        </p>
+        <p>{getIntlContent("SHENYU.IMPORT.HINT")}</p>
         {this.renderIssues()}
         {drafts.length > 0 && <div>{this.renderDrafts()}</div>}
       </Modal>

@@ -40,7 +40,12 @@ jest.mock("../../../services/api", () => ({
 }));
 jest.mock("./SelectorCopy", () => () => null);
 jest.mock("../Discovery/DiscoveryLookupModal", () => () => null);
-jest.mock("../../../utils/IntlUtils", () => ({ getIntlContent: (key) => key }));
+jest.mock("../../../utils/IntlUtils", () => {
+  const en = jest.requireActual("../../../locales/en-US.json");
+  return {
+    getIntlContent: (key) => (key.startsWith("SHENYU.IMPORT.") ? en[key] : key),
+  };
+});
 const Selector = Form.create()(ConnectedSelector.WrappedComponent);
 const upstream = {
   key: 1,
@@ -475,19 +480,26 @@ it("appends selected cURL conditions without submitting or changing selector opt
   ]);
 });
 
-it("applies raw HTTP over the untouched condition row", async () => {
+it("applies a confirmed path template over the untouched selector row", async () => {
   const form = mount({ type: 1, matchMode: 0 });
   form.resolve([]);
   const dialog = openRequestImport(
-    "POST /orders HTTP/1.1\nHost: api.example.com\n\n",
+    "POST /orders/123 HTTP/1.1\nHost: api.example.com\n\n",
   );
+  fireEvent.click(dialog.getByRole("radio", { name: /\/orders\/\{id\}/ }));
+  expect(dialog.getByText("uri pathPattern / /orders/{id}")).toBeTruthy();
   fireEvent.click(dialog.getByRole("button", { name: "Apply selected" }));
   expect(form.handleOk).not.toHaveBeenCalled();
 
   fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
   await waitFor(() => expect(form.handleOk).toHaveBeenCalledTimes(1));
   expect(form.handleOk.mock.calls[0][0].selectorConditions).toEqual([
-    { paramType: "uri", operator: "=", paramName: "/", paramValue: "/orders" },
+    {
+      paramType: "uri",
+      operator: "pathPattern",
+      paramName: "/",
+      paramValue: "/orders/{id}",
+    },
     {
       paramType: "req_method",
       operator: "=",
@@ -506,7 +518,8 @@ it("leaves saved conditions intact after cancel and disables applying invalid in
   };
   const form = mount({ type: 1, matchMode: 0, selectorConditions: [stored] });
   form.resolve([]);
-  const parsed = openRequestImport("curl https://api.example.com/ignored");
+  const parsed = openRequestImport("curl https://api.example.com/ignored/123");
+  fireEvent.click(parsed.getByRole("radio", { name: /\/ignored\/\*\*/ }));
   fireEvent.click(parsed.getByRole("button", { name: "Cancel" }));
 
   const invalid = openRequestImport("not-a-request");

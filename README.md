@@ -70,6 +70,47 @@ nonempty field name on the wire, including for sources that ignore the name.
 New fixed-source conditions use `/`. Previously saved names are preserved;
 a row with a missing placeholder can be repaired in the editor.
 
+### Import matching conditions from a request
+
+In a custom selector or rule, choose **Import from request**. Paste either
+sample below and click **Parse**.
+
+```sh
+curl 'https://api.example.com/orders/123?tenant=gray' \
+  -H 'X-Version: v2'
+```
+
+```http
+GET /orders/123?tenant=gray HTTP/1.1
+Host: api.example.com
+X-Version: v2
+```
+
+Both samples select the exact path `/orders/123` and method `GET`. To match
+only the gray tenant, also check **Query tenant** and use AND in the editor.
+The host, headers, query parameters and cookies are opt-in. Remove secrets
+from the sample first. Selected values become part of the saved configuration.
+
+**Apply selected** replaces the untouched blank row or adds conditions to
+the ones you already have, skipping equivalent entries. Check the editor's
+AND/OR setting and save the form to publish the change. **Cancel** discards
+the preview. Parsing runs locally without executing cURL or sending a request.
+
+* Paste one HTTP(S) URL or use `--url`. Quotes and line continuations work.
+  Use `-H`/`--header` for headers and `-b`/`--cookie` for inline cookies.
+  Inline `-d`/`--data` or `--data-raw` implies POST unless `-X`/`--request`
+  specifies a method. The last explicit method wins. The body produces no
+  matching conditions.
+* Raw HTTP accepts an absolute URL or a path starting with `/`. Include
+  `Host` for a domain condition and separate the body with a blank line.
+  Review host overrides and repeated fields. The importer uses the first
+  value of a repeated query parameter or header and keeps path escapes intact.
+* Samples are limited to 65,536 UTF-16 code units. Check the warnings before
+  applying a partial draft. Only the first URL and transfer are considered.
+  Files are never read. For `-G`/`--get` or `-I`/`--head`, paste the resulting
+  HTTP request to make the target and method explicit. A selector import
+  needs a parseable path.
+
 After Dashboard changes merge, the [build synchronization workflow](.github/workflows/sync-to-main.yml)
 builds the frontend and opens a PR with the assets in ShenYu Admin.
 

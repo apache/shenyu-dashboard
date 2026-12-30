@@ -67,6 +67,33 @@ function condition(paramType, paramName, paramValue) {
   };
 }
 
+function pathConditions(path) {
+  const exact = condition("uri", "/", path);
+  const options = [exact];
+  const lastSlash = path.lastIndexOf("/");
+  // Keep a literal directory prefix. Pattern matchers interpret escapes,
+  // wildcards and empty segments differently from raw URI equality.
+  if (
+    lastSlash <= 0 ||
+    !path.startsWith("/") ||
+    /[^A-Za-z0-9._~/-]/.test(path) ||
+    path.includes("//") ||
+    /\/\.{1,2}(\/|$)/.test(path)
+  ) {
+    return options;
+  }
+  const directory = path.slice(0, lastSlash + 1);
+  if (!path.endsWith("/")) {
+    options.push({
+      ...exact,
+      operator: "pathPattern",
+      paramValue: `${directory}{id}`,
+    });
+  }
+  options.push({ ...exact, operator: "match", paramValue: `${directory}**` });
+  return options;
+}
+
 export function buildConditionDrafts(request) {
   const drafts = [];
   if (!request) {
@@ -74,24 +101,19 @@ export function buildConditionDrafts(request) {
   }
 
   if (request.path) {
+    const pathOptions = pathConditions(request.path);
     drafts.push({
       key: "path",
-      label: "Request path",
       selected: true,
       sensitive: false,
-      condition: {
-        paramType: "uri",
-        operator: "=",
-        paramName: "/",
-        paramValue: request.path,
-      },
+      condition: pathOptions[0],
+      pathOptions,
     });
   }
 
   if (request.method) {
     drafts.push({
       key: "method",
-      label: "HTTP method",
       selected: true,
       sensitive: false,
       condition: condition("req_method", "/", request.method),
@@ -104,7 +126,6 @@ export function buildConditionDrafts(request) {
   if (domainHost && isAsciiText(domainHost)) {
     drafts.push({
       key: "domain",
-      label: "Request URI host",
       selected: false,
       sensitive: false,
       condition: condition("domain", "/", domainHost),
@@ -129,7 +150,6 @@ export function buildConditionDrafts(request) {
     }
     drafts.push({
       key: `header:${index}`,
-      label: `Header ${header.name}`,
       selected: false,
       sensitive: isSensitive(header.name),
       condition: condition("header", header.name, header.value),
@@ -146,7 +166,6 @@ export function buildConditionDrafts(request) {
     queryNames.add(item.name);
     drafts.push({
       key: `query:${index}`,
-      label: `Query ${item.name || "(blank)"}`,
       selected: false,
       sensitive: isSensitive(item.name),
       condition: condition("query", item.name, item.value),
@@ -156,7 +175,6 @@ export function buildConditionDrafts(request) {
   (request.cookies || []).forEach((item, index) => {
     drafts.push({
       key: `cookie:${index}`,
-      label: `Cookie ${item.name || "(blank)"}`,
       selected: false,
       sensitive: true,
       condition: condition("cookie", item.name, item.value),
@@ -177,8 +195,13 @@ function storedConditionKey({
   paramValue,
 }) {
   const operator = storedOperator === "equals" ? "=" : storedOperator;
+  const uriPattern =
+    paramType === "uri" && ["pathPattern", "match"].includes(operator);
   let name = paramName;
-  if (operator === "=" && ["uri", "req_method", "domain"].includes(paramType)) {
+  if (
+    uriPattern ||
+    (operator === "=" && ["uri", "req_method", "domain"].includes(paramType))
+  ) {
     // These built-in extractors ignore the placeholder name.
     name = "/";
   } else if (paramType === "header" && typeof paramName === "string") {
@@ -186,8 +209,8 @@ function storedConditionKey({
   }
   // The gateway evaluates isBlank against the request value alone.
   let value = operator === "isBlank" ? "" : paramValue;
-  if (operator === "=" && typeof paramValue === "string") {
-    // Admin saves condition values with Java's trim(), which keeps NBSP.
+  if ((operator === "=" || uriPattern) && typeof paramValue === "string") {
+    // Admin and the URI pattern matchers use Java's trim(), which keeps NBSP.
     value = paramValue.replace(
       // eslint-disable-next-line no-control-regex
       /^[\u0000-\u0020]+|[\u0000-\u0020]+$/g,

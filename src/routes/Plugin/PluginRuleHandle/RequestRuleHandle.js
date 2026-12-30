@@ -329,6 +329,17 @@ export default class RequestRuleHandle extends Component {
   handleTypeChange = (val, type, rowIndex) => {
     // eslint-disable-next-line react/no-access-state-in-setstate
     let list = this.state[`${type}List`];
+    let row = list[rowIndex];
+    if (!row[2]) {
+      let index = row[0].fieldName.split("_").pop();
+      row.push({
+        fieldLabel: getIntlContent(
+          `SHENYU.PLUGIN.REQUEST.${type.toUpperCase()}.VALUE`,
+        ),
+        fieldName: `${type}_value_${index}`,
+        fieldValue: null,
+      });
+    }
     if (val.startsWith("replace")) {
       list[rowIndex][1].fieldLabel = getIntlContent(
         `SHENYU.PLUGIN.REQUEST.${type.toUpperCase()}.OLD.KEY`,
