@@ -26,9 +26,7 @@ const exec = promisify(execFile);
 const image =
   "ghcr.io/apache/shenyu/admin:617d586506c159e38305bb0b8712beaa1fc53a51@sha256:b8ac96338eae7632e93917af3bc3988d750de7d73a4dcbc95b2673395781c279";
 
-// Playwright requires a destructured argument even for fixtures without dependencies.
-// eslint-disable-next-line no-empty-pattern
-async function adminURL({}, use, testInfo) {
+async function adminURL({ sessionLifetimeMs }, use, testInfo) {
   // Admin's H2 profile initializes the account and default namespace on startup.
   const { stdout } = await exec(
     "docker",
@@ -41,6 +39,10 @@ async function adminURL({}, use, testInfo) {
       "--env=SPRING_PROFILES_ACTIVE=h2",
       "--env=SHENYU_JWT_SECRETKEY",
       "--env=SHENYU_SYNC_WEBSOCKET_TOKEN",
+      // The pinned Admin adds expired-seconds to System.currentTimeMillis().
+      ...(sessionLifetimeMs
+        ? [`--env=SHENYU_JWT_EXPIREDSECONDS=${sessionLifetimeMs}`]
+        : []),
       // The image puts the working directory ahead of its jars on the classpath.
       `--mount=type=bind,src=${path.resolve("dist")},dst=/opt/shenyu-admin/static,readonly`,
       image,
@@ -92,5 +94,6 @@ async function adminURL({}, use, testInfo) {
 }
 
 export const test = base.extend({
+  sessionLifetimeMs: [undefined, { option: true }],
   baseURL: [adminURL, { timeout: 18 * 60_000 }],
 });
