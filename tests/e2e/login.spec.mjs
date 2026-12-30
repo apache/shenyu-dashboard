@@ -15,40 +15,10 @@
  * limitations under the License.
  */
 
-import { readFile } from "node:fs/promises";
-import { expect } from "@playwright/test";
 import { test } from "./admin.mjs";
-
-async function expectDashboard(page, navigate) {
-  const [response] = await Promise.all([
-    page.waitForResponse("**/permission/getUserPermissionByNamespace?*"),
-    navigate(),
-  ]);
-  expect(response.ok()).toBe(true);
-  const { code, data } = await response.json();
-  expect(code).toBe(200);
-  expect(data.menu.length).toBeGreaterThan(0);
-  await expect(page).toHaveURL(/#\/home$/);
-  await expect(
-    page.getByRole("button", { name: "admin", exact: true }),
-  ).toBeVisible();
-}
+import { expectDashboard, signIn } from "./sign-in.mjs";
 
 test("admin can sign in and reload the dashboard", async ({ page }) => {
-  await page.goto("/#/user/login");
-  // Guard against accidentally exercising the dashboard bundled in the image.
-  const manifest = JSON.parse(
-    await readFile("dist/.vite/manifest.json", "utf8"),
-  );
-  await expect(page.locator('script[type="module"]')).toHaveAttribute(
-    "src",
-    `./${manifest["index.html"].file}`,
-  );
-
-  await page.getByPlaceholder("Account").fill("admin");
-  await page.getByPlaceholder("Password").fill("123456");
-  await expectDashboard(page, () =>
-    page.getByRole("button", { name: "Login", exact: true }).click(),
-  );
+  await signIn(page);
   await expectDashboard(page, () => page.reload());
 });
