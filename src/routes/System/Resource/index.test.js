@@ -120,7 +120,7 @@ it("filters case-insensitively while retaining the matching ancestor", () => {
   expect(screen.queryByText("Divide", { exact: true })).toBeNull();
 });
 
-it("opens editing without triggering a second selection", () => {
+it("saves submenu order with all required fields without reselecting the menu", async () => {
   const { dispatch } = setup();
   fireEvent.click(screen.getByText("Alpha", { exact: true }));
   dispatch.mockClear();
@@ -135,6 +135,40 @@ it("opens editing without triggering a second selection", () => {
       type: "resource/fetchItem",
       payload: { id: "alpha" },
     }),
+  );
+  const resource = {
+    id: "alpha",
+    parentId: "config",
+    title: "Alpha",
+    name: "alpha",
+    url: "/config/alpha",
+    component: "Config/Alpha",
+    resourceType: 1,
+    sort: 5,
+    icon: "home",
+    isLeaf: true,
+    isRoute: 1,
+    perms: "config:alpha",
+    status: 0,
+  };
+  act(() => {
+    dispatch.mock.calls[0][0].callback({
+      ...resource,
+      dateUpdated: "2026-01-01",
+    });
+  });
+  fireEvent.change(
+    screen.getByPlaceholderText("SHENYU.SYSTEM.RESOURCEORDER.INPUT"),
+    { target: { value: "0" } },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await waitFor(() =>
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "resource/update",
+        payload: { ...resource, sort: 0 },
+      }),
+    ),
   );
 });
 
