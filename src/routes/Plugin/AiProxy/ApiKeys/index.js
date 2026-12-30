@@ -332,7 +332,14 @@ function ApiKeysPage({
       .catch(() => message.warn("Copy failed"));
   const search = (value) => {
     const trimmed = value.trim();
-    setQueryKey(trimmed || undefined);
+    const nextKey = trimmed || undefined;
+    if (nextKey !== queryKey) {
+      setSelectedRowKeys([]);
+      setPendingDelete(null);
+      setData([]);
+      setTotal(0);
+    }
+    setQueryKey(nextKey);
     setPage(1);
     fetchList(1, pageSize, trimmed);
   };
@@ -454,7 +461,11 @@ function ApiKeysPage({
             className={styles.filter}
             value={searchText}
             placeholder="proxyApiKey"
-            onChange={(event) => setSearchText(event.target.value)}
+            onChange={(event) => {
+              setSearchText(event.target.value);
+              setSelectedRowKeys([]);
+              setPendingDelete(null);
+            }}
           />
           <Button htmlType="submit" theme="solid" type="primary">
             {getIntlContent("SHENYU.SYSTEM.SEARCH")}
@@ -534,7 +545,13 @@ function ApiKeysPage({
           style={{ marginTop: 20 }}
           columns={columns}
           dataSource={data}
-          rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+          rowSelection={{
+            selectedRowKeys,
+            onChange: (keys) => {
+              setSelectedRowKeys(keys);
+              setPendingDelete(null);
+            },
+          }}
           pagination={{
             total,
             showTotal: true,
