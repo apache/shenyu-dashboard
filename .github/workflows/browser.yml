@@ -1,0 +1,50 @@
+name: Dashboard browser tests
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "public/**"
+      - "scripts/**"
+      - "tests/e2e/**"
+      - "index.html"
+      - "package*.json"
+      - "vite.config.*"
+      - "playwright.config.*"
+      - ".github/workflows/browser.yml"
+  schedule:
+    - cron: "31 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    if: github.event_name != 'schedule' || github.repository == 'apache/shenyu-dashboard'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --no-shell chromium
+      - name: Check login and rule persistence on pull requests
+        if: github.event_name == 'pull_request'
+        run: npm run test:e2e -- login.spec.mjs selector-rule.spec.mjs
+      - name: Run the full browser suite
+        if: github.event_name != 'pull_request'
+        run: npm run test:e2e
+      - name: Save failed browser screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failures-${{ github.run_attempt }}
+          path: test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 3
