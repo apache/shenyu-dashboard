@@ -135,7 +135,7 @@ npm run test:coverage
 npm run test:watch
 ```
 
-Tests use Jest and jsdom; no ShenYu Admin backend, development server, browser
+These tests use Jest and jsdom; no ShenYu Admin backend, development server, browser
 installation, or credentials are required. Test files live next to their source
 as `*.test.js` or `*.spec.js`. Jest 29 uses explicit Babel env and React presets independently of Vite's
 browser build configuration. Render tests use React Testing Library 16 with
@@ -147,6 +147,29 @@ source files; view `coverage/index.html` locally or download the
 `unit-test-coverage` CI artifact. LCOV and JSON summary reports are also generated.
 This is an initial baseline, with no coverage threshold imposed yet.
 
+### Browser smoke test
+
+Start Docker locally. After `npm ci`, install Chromium and run the smoke test.
+
+```shell
+npx playwright install --no-shell chromium
+npm run test:e2e
+```
+
+Playwright signs in, reloads the dashboard and checks that Admin returns the
+user's menu. The command builds `dist/` and mounts it read-only in a fresh
+Admin container on a random loopback port. The fixture waits for
+`/actuator/health` to report `UP`. Admin's in-memory H2 schema seeds the
+`admin` / `123456` account and default namespace. Teardown removes the
+container and its data after each test, including failures.
+
+`tests/e2e/admin.mjs` pins the [Admin build](https://github.com/apache/shenyu/commit/617d586506c159e38305bb0b8712beaa1fc53a51)
+by digest. When updating the pin, choose a build that supports
+[encrypted login](docs/password-encryption.md) and run
+`npm run test:e2e -- --repeat-each=2` to check isolation.
+For failures, look under `test-results/` for `admin.log`, a screenshot and
+`trace.zip`. Open the trace with `npx playwright show-trace <path-to-trace.zip>`.
+
 ### Migration from the old test commands
 
 `npm test` now runs the unit/component suite once. `npm run test:all` is retained
@@ -156,9 +179,8 @@ Use `npm run test:watch` explicitly for watch mode.
 The old Puppeteer home/login examples, development-server test runner, and browser
 dependency installation script were removed. They asserted Ant Design Pro content
 and outdated login behavior rather than current ShenYu workflows (see
-[issue #652](https://github.com/apache/shenyu-dashboard/issues/652)). There is
-currently no business E2E suite. Browser tests with a disposable ShenYu Admin
-environment are follow-up work tracked in
+[issue #652](https://github.com/apache/shenyu-dashboard/issues/652)). Further
+browser workflows are tracked in
 [issue #657](https://github.com/apache/shenyu-dashboard/issues/657).
 
 ## UI migration

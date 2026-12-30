@@ -19,6 +19,7 @@
     "test:component": "npm run test:unit -- src/components",
     "test:all": "npm run test:unit --",
     "test:coverage": "npm run test:unit -- --coverage",
+    "test:e2e": "npm run build && playwright test",
     "test:watch": "npm run test:unit -- --watch",
     "prettier": "prettier --write ./src/**/**/**/*",
     "preview": "vite preview --host 127.0.0.1 --port 8000"
@@ -67,6 +68,7 @@
     "@babel/plugin-transform-react-jsx": "7.28.6",
     "@babel/preset-env": "7.29.0",
     "@babel/preset-react": "7.28.5",
+    "@playwright/test": "1.66.1",
     "@testing-library/dom": "10.4.1",
     "@testing-library/react": "16.3.0",
     "@vitejs/plugin-react": "5.2.0",
