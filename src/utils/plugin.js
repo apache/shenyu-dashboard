@@ -45,9 +45,10 @@ export function getUpdateModal({
               disabled={true}
               {...plugin}
               {...pluginConfigList}
-              handleOk={(values) => {
+              handleOk={(values, onError) => {
                 const { name, enabled, id, role, config, sort, file } = values;
                 dispatch({
+                  onError,
                   type: "plugin/update",
                   payload: {
                     config,
@@ -56,6 +57,8 @@ export function getUpdateModal({
                     enabled,
                     id,
                     sort,
+                    sortAfter: values.sortAfter,
+                    sortBefore: values.sortBefore,
                     file,
                   },
                   fetchValue,

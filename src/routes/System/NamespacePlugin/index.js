@@ -25,6 +25,7 @@ import LocaleProvider from "@douyinfe/semi-ui/lib/es/locale/localeProvider";
 import enUS from "@douyinfe/semi-ui/lib/es/locale/source/en_US";
 import zhCN from "@douyinfe/semi-ui/lib/es/locale/source/zh_CN";
 import { connect } from "react-redux";
+import { OrderBadge } from "../PluginOrder";
 import Input from "../../../components/ui/Input";
 import Switch from "../../../components/ui/Switch";
 import ResourceIcon from "../../../components/ui/ResourceIcon";
@@ -308,9 +309,7 @@ export default class NamespacePlugin extends Component {
           key: "sort",
           width: 120,
           sorter: sortByNumber("sort"),
-          render: (text) => {
-            return <div style={{ color: "#014955" }}>{text}</div>;
-          },
+          render: (_, record) => <OrderBadge plugin={record} />,
         },
         {
           align: "center",
@@ -324,7 +323,7 @@ export default class NamespacePlugin extends Component {
               <div>
                 <Tag color="green">{record.name}</Tag>
                 <Tag color="grey">{record.role}</Tag>
-                <Tag color="teal">{record.sort}</Tag>
+                <OrderBadge plugin={record} />
               </div>
             );
             const t = formatJsonObject(text);

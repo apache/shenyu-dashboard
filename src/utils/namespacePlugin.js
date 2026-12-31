@@ -44,9 +44,11 @@ export function getUpdateModal({
               disabled={true}
               {...plugin}
               {...pluginConfigList}
-              handleOk={(values) => {
+              namespaceId={namespaceId}
+              handleOk={(values, onError) => {
                 const { enabled, name, config, sort } = values;
                 dispatch({
+                  onError,
                   type: "namespacePlugin/update",
                   payload: {
                     config,
@@ -55,6 +57,8 @@ export function getUpdateModal({
                     enabled,
                     namespaceId,
                     sort,
+                    sortAfter: values.sortAfter,
+                    sortBefore: values.sortBefore,
                     name,
                   },
                   fetchValue,

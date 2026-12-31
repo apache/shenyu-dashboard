@@ -105,9 +105,8 @@ export default {
         if (fetchValue) {
           yield put({ type: "reload", fetchValue });
         }
-      } else {
-        message.warn(json.message);
-      }
+      } else if (params.onError) params.onError(json.message);
+      else message.warn(json.message);
     },
     *updateEn(params, { call, put }) {
       const { payload, fetchValue, callback } = params;

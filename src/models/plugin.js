@@ -71,9 +71,8 @@ export default {
         message.success(getIntlContent("SHENYU.COMMON.RESPONSE.ADD.SUCCESS"));
         callback();
         yield put({ type: "reload", fetchValue });
-      } else {
-        message.warn(json.message);
-      }
+      } else if (params.onError) params.onError(json.message);
+      else message.warn(json.message);
     },
     *generate(params, { call, put }) {
       const { payload, callback, fetchValue } = params;
@@ -125,9 +124,8 @@ export default {
         if (fetchValue) {
           yield put({ type: "reload", fetchValue });
         }
-      } else {
-        message.warn(json.message);
-      }
+      } else if (params.onError) params.onError(json.message);
+      else message.warn(json.message);
     },
     *updateEn(params, { call, put }) {
       const { payload, fetchValue, callback } = params;

@@ -179,6 +179,8 @@ it.each(["addPlugin", "updatePlugin"])(
       name: "divide",
       role: "proxy",
       sort: 0,
+      sortAfter: ["a", "b"],
+      sortBefore: ["c"],
       enabled: false,
       config: "",
     });
@@ -186,6 +188,8 @@ it.each(["addPlugin", "updatePlugin"])(
     expect(options.body).toBeInstanceOf(FormData);
     expect(options.body.get("config")).toBe("");
     expect(options.body.get("sort")).toBe("0");
+    expect(options.body.get("sortAfter")).toBe("a,b");
+    expect(options.body.get("sortBefore")).toBe("c");
     expect(options.body.get("enabled")).toBe("false");
   },
 );
@@ -228,3 +232,9 @@ it.each([0, 1, 2, 3])(
     );
   },
 );
+
+it("keeps namespace anchors as JSON arrays", async () => {
+  const params = { id: "1", sort: 0, sortAfter: ["a", "b"], sortBefore: [] };
+  await api.updateNamespacePlugin(params);
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(params);
+});

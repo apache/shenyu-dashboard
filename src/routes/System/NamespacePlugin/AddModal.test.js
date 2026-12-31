@@ -19,6 +19,10 @@ import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AddModal from "./AddModal";
 
+jest.mock("../../../services/api", () => ({
+  getAllPlugins: jest.fn(),
+  getAllNamespacePlugins: jest.fn(),
+}));
 jest.mock("react-redux", () => ({ connect: () => (Component) => Component }));
 jest.mock("../../../utils/IntlUtils", () => ({ getIntlContent: (key) => key }));
 jest.mock("@microlink/react-json-view", () => (props) => (
@@ -37,7 +41,7 @@ it.each([null, false, 0, "", { existing: [1, 2] }])(
     render(
       <AddModal
         name="divide"
-        sort={0}
+        sort={1}
         id="plugin-1"
         config={JSON.stringify({ settings: value, unknown: "keep" })}
         data={[{ field: "settings", label: "Settings", dataType: 4 }]}
@@ -58,7 +62,7 @@ it("saves actual JSON edits while preserving other stored fields", async () => {
   render(
     <AddModal
       name="divide"
-      sort={0}
+      sort={1}
       id="plugin-1"
       config={JSON.stringify({ settings: null, unknown: "keep" })}
       data={[{ field: "settings", label: "Settings", dataType: 4 }]}
@@ -86,7 +90,7 @@ it.each(["{not json", "[1, 2]"])(
     render(
       <AddModal
         name="divide"
-        sort={0}
+        sort={1}
         id="plugin-1"
         config={config}
         data={[
@@ -121,7 +125,7 @@ it("renders a field whose handle metadata is not a JSON object", () => {
   render(
     <AddModal
       name="divide"
-      sort={0}
+      sort={1}
       id="plugin-1"
       config='{"timeout":5}'
       data={[
@@ -138,7 +142,7 @@ it("does not save a stored config that was cleared in the raw text field", async
   render(
     <AddModal
       name="divide"
-      sort={0}
+      sort={1}
       id="plugin-1"
       config="{not json"
       data={[{ field: "timeout", label: "Timeout", dataType: 2 }]}
@@ -151,5 +155,46 @@ it("does not save a stored config that was cleared in the raw text field", async
   await waitFor(() =>
     expect(screen.getByText("SHENYU.PLUGIN.RULE.JSON.INVALID")).toBeTruthy(),
   );
+  expect(handleOk).not.toHaveBeenCalled();
+});
+
+it("restores anchors and shows admin errors without losing input", async () => {
+  const handleOk = jest.fn((values, fail) => fail("Rejected by admin"));
+  render(
+    <AddModal
+      id="1"
+      namespaceId="n"
+      name="divide"
+      sort={0}
+      sortAfter={["global"]}
+      config="{}"
+      data={[]}
+      handleOk={handleOk}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await screen.findByText("Rejected by admin");
+  expect(handleOk.mock.calls[0][0]).toMatchObject({
+    sort: 0,
+    sortAfter: ["global"],
+    sortBefore: [],
+  });
+  expect(screen.getByDisplayValue("global")).toBeTruthy();
+});
+
+it("blocks zero without anchors", async () => {
+  const handleOk = jest.fn();
+  render(
+    <AddModal
+      id="1"
+      name="divide"
+      sort={0}
+      config="{}"
+      data={[]}
+      handleOk={handleOk}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await screen.findByText("SHENYU.ORDER.INVALID");
   expect(handleOk).not.toHaveBeenCalled();
 });

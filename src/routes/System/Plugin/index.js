@@ -26,6 +26,7 @@ import enUS from "@douyinfe/semi-ui/lib/es/locale/source/en_US";
 import zhCN from "@douyinfe/semi-ui/lib/es/locale/source/zh_CN";
 import Dropdown from "@douyinfe/semi-ui/lib/es/dropdown";
 import { connect } from "react-redux";
+import { OrderBadge } from "../PluginOrder";
 import Input from "../../../components/ui/Input";
 import Switch from "../../../components/ui/Switch";
 import ResourceIcon from "../../../components/ui/ResourceIcon";
@@ -251,10 +252,11 @@ export default class Plugin extends Component {
       popup: (
         <AddModal
           disabled={false}
-          handleOk={(values) => {
+          handleOk={(values, onError) => {
             const { dispatch } = this.props;
             const { name, enabled, role, config, sort, file } = values;
             dispatch({
+              onError,
               type: "plugin/add",
               payload: {
                 name,
@@ -262,6 +264,8 @@ export default class Plugin extends Component {
                 role,
                 enabled,
                 sort,
+                sortAfter: values.sortAfter,
+                sortBefore: values.sortBefore,
                 file,
               },
               fetchValue: this.currentQueryPayload({ currentPage: 1 }),
@@ -376,9 +380,7 @@ export default class Plugin extends Component {
           key: "sort",
           width: 120,
           sorter: sortByNumber("sort"),
-          render: (text) => {
-            return <div style={{ color: "#014955" }}>{text}</div>;
-          },
+          render: (_, record) => <OrderBadge plugin={record} />,
         },
         {
           align: "center",
@@ -392,7 +394,7 @@ export default class Plugin extends Component {
               <div>
                 <Tag color="green">{record.name}</Tag>
                 <Tag color="grey">{record.role}</Tag>
-                <Tag color="teal">{record.sort}</Tag>
+                <OrderBadge plugin={record} />
               </div>
             );
             const t = formatJsonObject(text);
