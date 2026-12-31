@@ -147,12 +147,13 @@ source files; view `coverage/index.html` locally or download the
 `unit-test-coverage` CI artifact. LCOV and JSON summary reports are also generated.
 This is an initial baseline, with no coverage threshold imposed yet.
 
-### Browser smoke test
+### Browser regression tests
 
-Start Docker locally. After `npm ci`, install Chromium and run the smoke test.
+Start Docker locally. After `npm ci`, install Chromium. Use the first test command to reproduce the PR checks or the second for all browser cases.
 
 ```shell
 npx playwright install --no-shell chromium
+npm run test:e2e -- login.spec.mjs selector-rule.spec.mjs
 npm run test:e2e
 ```
 
@@ -169,6 +170,21 @@ by digest. When updating the pin, choose a build that supports
 `npm run test:e2e -- --repeat-each=2` to check isolation.
 For failures, look under `test-results/` for `admin.log`, a screenshot and
 `trace.zip`. Open the trace with `npx playwright show-trace <path-to-trace.zip>`.
+
+The [browser workflow](.github/workflows/browser.yml) checks login and the
+Mock selector/rule lifecycle on relevant pull requests. The full suite runs
+on Mondays at 03:31 UTC in the upstream repository. To run it on demand,
+choose **Actions → Dashboard browser tests → Run workflow**. It also exercises
+session expiry, plugin configuration, namespace changes and unchanged saves.
+The 401 and network-error cases in `errors.spec.mjs` inject failures in the
+browser. They check UI recovery without requiring an Admin outage.
+
+CI retains failed screenshots for three days. Logs and traces may contain
+request data, so reproduce locally to inspect those files. For an Admin
+startup timeout, check Docker and the pinned image first. For a browser
+failure, compare the failing assertion with the screenshot and trace. Add a
+focused regression for each behavior fix. Prefer a unit or interaction test
+unless the behavior depends on the packaged UI and a live backend.
 
 ### Migration from the old test commands
 
