@@ -188,6 +188,10 @@ export async function addPlugin(params) {
     formData.append("config", params.config);
   }
   formData.append("sort", params.sort);
+  if (params.sort === 0) {
+    formData.append("sortAfter", (params.sortAfter || []).join(","));
+    formData.append("sortBefore", (params.sortBefore || []).join(","));
+  }
   formData.append("role", params.role);
   formData.append("enabled", params.enabled);
   if (params.file) {
@@ -245,6 +249,10 @@ export async function updatePlugin(params) {
     formData.append("config", params.config);
   }
   formData.append("sort", params.sort);
+  if (params.sort === 0) {
+    formData.append("sortAfter", (params.sortAfter || []).join(","));
+    formData.append("sortBefore", (params.sortBefore || []).join(","));
+  }
   formData.append("role", params.role);
   formData.append("enabled", params.enabled);
   if (params.file) {

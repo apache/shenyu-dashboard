@@ -19,6 +19,8 @@ import React, { Component, Fragment } from "react";
 import Divider from "@douyinfe/semi-ui/lib/es/divider";
 import { connect } from "react-redux";
 import ReactJson from "@microlink/react-json-view";
+import PluginOrder, { hasAnchors, scopeFor } from "../PluginOrder";
+import { orderFields } from "../../../utils/pluginOrder";
 import Form from "../../../components/ui/Form";
 import Input from "../../../components/ui/Input";
 import InputNumber from "../../../components/ui/InputNumber";
@@ -43,7 +45,10 @@ const FormItem = Form.Item;
 class AddModal extends Component {
   constructor(props) {
     super(props);
+    this.scope = scopeFor(props, true);
     this.state = {
+      anchored: hasAnchors(props),
+      saveError: null,
       jsonKey: null,
       jsonValue: {},
       jsonEdited: false,
@@ -89,7 +94,7 @@ class AddModal extends Component {
     e.preventDefault();
     form.validateFieldsAndScroll((err, values) => {
       if (!err) {
-        const { name, enabled, sort } = values;
+        const { name, enabled } = values;
         // The raw field is only shown when the stored config is not a JSON
         // object; its validated text then replaces the stored value.
         const config =
@@ -102,7 +107,16 @@ class AddModal extends Component {
                   jsonEdited && jsonKey ? { [jsonKey]: jsonValue } : {},
               })
             : values.config;
-        handleOk({ name, enabled, config, id, sort });
+        handleOk(
+          {
+            name,
+            enabled,
+            config,
+            id,
+            ...orderFields(values, this.state.anchored),
+          },
+          (saveError) => this.setState({ saveError }),
+        );
       }
     });
   };
@@ -117,7 +131,6 @@ class AddModal extends Component {
       enabled = true,
       id,
       data,
-      sort,
     } = this.props;
     let disable = id !== undefined;
     const { getFieldDecorator } = form;
@@ -311,20 +324,16 @@ class AddModal extends Component {
               <Divider />
             </>
           )}
-          <FormItem
-            label={getIntlContent("SHENYU.PLUGIN.SORT")}
-            {...formItemLayout}
-          >
-            {getFieldDecorator("sort", {
-              rules: [
-                {
-                  required: true,
-                  message: getIntlContent("SHENYU.PLUGIN.INPUTSORT"),
-                },
-              ],
-              initialValue: sort,
-            })(<InputNumber precision={0} style={{ width: "100%" }} />)}
-          </FormItem>
+          <PluginOrder
+            plugin={this.props}
+            layout={formItemLayout}
+            scope={this.scope}
+            anchored={this.state.anchored}
+            onMode={(anchored) => this.setState({ anchored, saveError: null })}
+          />
+          {this.state.saveError && (
+            <div role="alert">{this.state.saveError}</div>
+          )}
 
           <FormItem
             {...formItemLayout}

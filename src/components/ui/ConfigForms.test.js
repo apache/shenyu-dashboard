@@ -74,6 +74,7 @@ it("retains plugin config types and unknown keys through dynamic controls", asyn
       id="plugin"
       name="divide"
       sort={0}
+      sortAfter={["global"]}
       enabled={false}
       config={JSON.stringify(config)}
       data={[
@@ -98,6 +99,8 @@ it("retains plugin config types and unknown keys through dynamic controls", asyn
     id: "plugin",
     name: "divide",
     sort: 0,
+    sortAfter: ["global"],
+    sortBefore: [],
     enabled: false,
     config: expect.any(String),
   });

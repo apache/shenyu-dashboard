@@ -358,3 +358,13 @@ it("flips only the matching plugin when a status update lands", () => {
     { id: "p-2", name: "dubbo", enabled: true },
   ]);
 });
+
+it("passes an admin rejection back to the open form", () => {
+  const onError = jest.fn();
+  drive(
+    model.effects.update,
+    { payload: { id: "1" }, callback: jest.fn(), onError, fetchValue: {} },
+    { code: 400, message: "Order conflict" },
+  );
+  expect(onError).toHaveBeenCalledWith("Order conflict");
+});

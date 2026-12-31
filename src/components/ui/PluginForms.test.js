@@ -21,6 +21,7 @@ import Plugin from "../../routes/System/Plugin/AddModal";
 import PluginHandle from "../../routes/System/PluginHandle/AddModal";
 import { message } from "./feedback";
 
+jest.mock("../../services/api", () => ({ getAllPlugins: jest.fn() }));
 jest.mock("react-redux", () => ({ connect: () => (Component) => Component }));
 jest.mock("../../utils/IntlUtils", () => ({ getIntlContent: (key) => key }));
 jest.mock("./feedback", () => ({ message: { warn: jest.fn() } }));
@@ -34,7 +35,7 @@ it("submits the original File and preserves plugin config types", async () => {
     <Plugin
       name="example"
       {...{ role: "Proxy" }}
-      sort={0}
+      sort={1}
       enabled={false}
       data={[{ field: "retries", label: "Retries", dataType: 1 }]}
       config='{"retries":0,"unknown":false}'
@@ -53,7 +54,9 @@ it("submits the original File and preserves plugin config types", async () => {
     id: "",
     name: "example",
     role: "Proxy",
-    sort: 0,
+    sort: 1,
+    sortAfter: [],
+    sortBefore: [],
     enabled: false,
     file,
     config: '{"retries":0,"unknown":false}',

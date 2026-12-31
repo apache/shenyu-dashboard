@@ -19,6 +19,10 @@ import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AddModal from "./AddModal";
 
+jest.mock("../../../services/api", () => ({
+  getAllPlugins: jest.fn(),
+  getAllNamespacePlugins: jest.fn(),
+}));
 jest.mock("react-redux", () => ({ connect: () => (Component) => Component }));
 jest.mock("../../../utils/IntlUtils", () => ({ getIntlContent: (key) => key }));
 
@@ -30,7 +34,7 @@ const fields = [
 const baseProps = {
   name: "divide",
   role: "Proxy",
-  sort: 0,
+  sort: 1,
   id: "plugin-1",
   data: fields,
 };
@@ -135,4 +139,65 @@ it("does not save a stored config that was cleared in the raw text field", async
     expect(screen.getByText("SHENYU.PLUGIN.RULE.JSON.INVALID")).toBeTruthy(),
   );
   expect(handleOk).not.toHaveBeenCalled();
+});
+
+it("restores anchors and shows admin errors without losing input", async () => {
+  const handleOk = jest.fn((values, fail) => fail("Rejected by admin"));
+  render(
+    <AddModal
+      id="1"
+      namespaceId="n"
+      name="divide"
+      {...{ role: "Proxy" }}
+      sort={0}
+      sortAfter={["global"]}
+      config="{}"
+      data={[]}
+      handleOk={handleOk}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await screen.findByText("Rejected by admin");
+  expect(handleOk.mock.calls[0][0]).toMatchObject({
+    sort: 0,
+    sortAfter: ["global"],
+    sortBefore: [],
+  });
+  expect(screen.getByDisplayValue("global")).toBeTruthy();
+});
+
+it("blocks zero without anchors", async () => {
+  const handleOk = jest.fn();
+  render(
+    <AddModal
+      id="1"
+      name="divide"
+      {...{ role: "Proxy" }}
+      sort={0}
+      config="{}"
+      data={[]}
+      handleOk={handleOk}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "SHENYU.COMMON.SURE" }));
+  await screen.findByText("SHENYU.ORDER.INVALID");
+  expect(handleOk).not.toHaveBeenCalled();
+});
+
+it("clears stored anchors when switching to manual order", async () => {
+  const handleOk = jest.fn();
+  renderModal({ sort: 0, sortBefore: ["sign"], config: "{}", handleOk });
+  fireEvent.click(screen.getByText("SHENYU.ORDER.MANUAL"));
+  expect(screen.queryByDisplayValue("sign")).toBeNull();
+  save();
+  await screen.findByText("SHENYU.ORDER.INVALID");
+  expect(handleOk).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "7" } });
+  save();
+  await waitFor(() => expect(handleOk).toHaveBeenCalledTimes(1));
+  expect(handleOk.mock.calls[0][0]).toMatchObject({
+    sort: 7,
+    sortAfter: [],
+    sortBefore: [],
+  });
 });
