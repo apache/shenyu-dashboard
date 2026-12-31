@@ -167,11 +167,11 @@ function ApiDoc({ dispatch }) {
       // derived fields (headers/parameters) are parsed server-side: reload the detail
       const selection = selectionRef.current;
       const { code, message: msg, data: detail } = await getApiDetail(data.id);
-      if (code !== 200) {
-        message.error(msg);
+      if (selection !== selectionRef.current) {
         return;
       }
-      if (selection !== selectionRef.current) {
+      if (code !== 200) {
+        message.error(msg);
         return;
       }
       setApiDetail(detail);
